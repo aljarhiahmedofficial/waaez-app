@@ -156,7 +156,7 @@ public class AdhanService extends Service {
     }
 
     private void done() {
-        if (kind == 0 && !duaPlayed && Store.dua(this, idx)) {
+        if ((kind == 0 || kind == 5) && !duaPlayed && Store.dua(this, idx)) {
             duaPlayed = true;
             play("dua_after_adhan");
             return;

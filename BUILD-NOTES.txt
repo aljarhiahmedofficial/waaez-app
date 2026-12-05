@@ -311,3 +311,21 @@ Version: versionCode 14 / versionName 14.0. Same package com.waaez, same keystor
    background check silently and the next day is scheduled anyway.
 Channel ids moved to CH_VER v14 because a raw resource was added (the numeric ids behind notification
 channel sounds shift when bundled files change).
+
+== v15 ==
+Version: versionCode 15 / versionName 15.0. Same package com.waaez, same keystore.
+Salawat sounds: the four clips the user sent are bundled as res/raw/salawat_1.mp3 (4.85 s),
+salawat_2.mp3 (6.09 s), salawat_3.m4a (5.62 s) and salawat_4.mp3 (6.85 s). New Salawat.java lists them
+plus the previous bundled salawat_sound.m4a ("الصوت السابق"), which stays the default so nothing changes
+until the user picks one. The salawat screen lists all five: tap a row to choose it, tap استماع to hear it
+first. The reminder plays the chosen clip through the same path as before, a notification channel that
+carries the sound, one channel per clip (salawat_<id>_s_v15), so no playback service and no network.
+Shuffle: "تشغيل عشوائي" in the salawat screen. With it on, Salawat.forNow() picks a random one of the four
+clips, never the one that played last (sal_last), so the same clip cannot come twice in a row; with it off
+the chosen clip plays again.
+Dua after the adhan: res/raw/dua_after_adhan.mp3 (18.4 s) is the user's recording of "اللهم رب هذه الدعوة
+التامة". The dua never played because no raw resource by that name existed, so AdhanService.play() found
+nothing and ended silently. It now plays after the adhan finishes when "دعاء بعد الأذان" is on, and after
+the short two-takbir adhan as well. It still does not play for the notification-only style.
+Channel ids moved to CH_VER v15: five raw resources were added, and the numeric ids behind notification
+channel sounds shift whenever bundled files change.

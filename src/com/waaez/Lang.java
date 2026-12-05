@@ -244,6 +244,9 @@ final class Lang {
             "While the adhan screen is up, a volume key stops the adhan instead of changing the volume. Turn this off if you would rather the keys only change the volume.");
         p("ch_adhan", "الأذان", "Adhan"); p("ch_rem", "تذكير الصلاة", "Prayer reminders"); p("ch_sal", "الصلاة على النبي", "Salawat");
         p("ch_upd", "تحديثات التطبيق", "App updates");
+        p("sal_sound_title", "صوت التذكير", "Reminder sound");
+        p("sal_shuffle", "تشغيل عشوائي", "Shuffle");
+        p("sal_shuffle_note", "لما التشغيل العشوائي يشتغل، كل تذكير بيشغّل مقطع مختلف من الأربعة بشكل عشوائي، ومش بيكرر نفس المقطع مرتين ورا بعض. لما تقفله بيرجع للصوت اللي اخترته.", "With shuffle on, each reminder plays a different one of the four clips at random, never the same one twice in a row. Turn it off and the sound you picked plays again.");
         p("upd_notif_title", "تحديث جديد لتطبيق واعظ", "A new update for واعظ");
         p("upd_notif_body", "نسخة جديدة جاهزة:", "A new version is ready:");
         p("rem_body", "بعد ١٠ دقائق: ", "In 10 minutes: ");

@@ -20,7 +20,7 @@ final class Notif {
      * up playing a different file after an update, and its sound cannot be changed afterwards. Every
      * sound-bearing channel id carries this version so a new build gets a fresh channel.
      */
-    static final String CH_VER = "v14";
+    static final String CH_VER = "v15";
     /** The bundled pre-prayer reminder recording (res/raw/pre_reminder.wav). */
     static final String PRE_RAW = "pre_reminder";
     /** The bundled birds-at-dawn recording played at sunrise (res/raw/sunrise_birds.m4a). */
@@ -32,7 +32,29 @@ final class Notif {
         try { return c.getResources().getIdentifier(name, "raw", c.getPackageName()); } catch (Throwable e) { return 0; }
     }
 
-    static String salawatChannel(Context c) { return (rawId(c, "salawat_sound") != 0 ? "salawat_s_" : "salawat_n_") + CH_VER; }
+    /**
+     * One channel per salawat sound, because a channel keeps the sound it was created with. The id carries
+     * the sound id and the channel version, so a new build or a different clip always gets a fresh channel.
+     */
+    static String salawatChannel(Context c, String soundId) {
+        Salawat.Sound s = Salawat.byId(soundId);
+        int raw = rawId(c, s.raw);
+        String id = "salawat_" + s.id + (raw != 0 ? "_s_" : "_n_") + CH_VER;
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                NotificationChannel ch = new NotificationChannel(id, Lang.t("ch_sal"), NotificationManager.IMPORTANCE_DEFAULT);
+                if (raw != 0) {
+                    ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw),
+                        new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+                } else {
+                    ch.setSound(null, null);
+                }
+                nm.createNotificationChannel(ch);
+            } catch (Throwable e) { }
+        }
+        return id;
+    }
 
     static void ensureChannels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
@@ -51,15 +73,8 @@ final class Notif {
             NotificationChannel pre = new NotificationChannel(CH_PRE, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
             pre.setSound(null, null);
             nm.createNotificationChannel(pre);
-            NotificationChannel s = new NotificationChannel(salawatChannel(c), Lang.t("ch_sal"), NotificationManager.IMPORTANCE_DEFAULT);
-            int raw = rawId(c, "salawat_sound");
-            if (raw != 0) {
-                s.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw),
-                    new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
-            } else {
-                s.setSound(null, null);
-            }
-            nm.createNotificationChannel(s);
+            // the salawat channel is created per sound by salawatChannel(), which also attaches the clip
+            salawatChannel(c, Salawat.chosen(c));
             // drop sound-bearing channels left behind by earlier builds
             for (NotificationChannel old : nm.getNotificationChannels()) {
                 String oid = old.getId();
