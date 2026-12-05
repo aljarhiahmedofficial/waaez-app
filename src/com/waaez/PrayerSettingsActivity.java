@@ -1,0 +1,169 @@
+package com.waaez;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public class PrayerSettingsActivity extends BaseActivity {
+    private int idx;
+    private boolean on, pre, dua, iq;
+    private int vol;
+    private int preMin;
+    private String muz;
+    private TextView muzValue, preVal;
+
+    private Switch sw(boolean checked) {
+        Switch s = new Switch(this);
+        s.setChecked(checked);
+        return s;
+    }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        idx = Math.max(0, Math.min(5, getIntent().getIntExtra("idx", 0)));
+        on = Store.prayerOn(this, idx); vol = Store.vol(this, idx); pre = Store.pre(this, idx);
+        muz = Store.muez(this, idx); dua = Store.dua(this, idx); iq = Store.iqama(this, idx);
+        boolean sunrise = idx == 1;
+
+        LinearLayout col = page(true);
+        header(col, Lang.t(PrayerCalc.KEYS[idx]));
+        TextView tm = U.tv(this, PrayerCalc.clock(this, PrayerCalc.timesFor(this, 0)[idx]), 34, U.CREAM, U.plexMed(this));
+        col.addView(tm, U.lpm(this, U.WRAP, U.WRAP, 8, 0, 8, 12));
+
+        if (sunrise) {
+            // sunrise has one single option: the birds-at-dawn sound on/off
+            Switch sSun = sw(on);
+            sSun.setOnCheckedChangeListener((v, c) -> on = c);
+            col.addView(U.row(this, Lang.t("pset_sun_sound"), sSun));
+        } else {
+            Switch sOn = sw(on);
+            sOn.setOnCheckedChangeListener((v, c) -> on = c);
+            col.addView(U.row(this, Lang.t("pset_enable"), sOn));
+        }
+
+        {
+            LinearLayout vb = new LinearLayout(this);
+            vb.setOrientation(LinearLayout.VERTICAL);
+            vb.setBackground(U.shape(this, U.CARD, 16, U.WHITE_LINE, 1));
+            vb.setPadding(U.dp(this, 16), U.dp(this, 14), U.dp(this, 16), U.dp(this, 10));
+            final String volLabel = Lang.t(sunrise ? "pset_sun_vol" : "pset_volume");
+            final TextView vl = U.tv(this, volLabel + "  " + Lang.num(vol) + "%", 17, U.CREAM, U.plex(this));
+            vb.addView(vl);
+            SeekBar sb = new SeekBar(this);
+            sb.setMax(100); sb.setProgress(vol);
+            try {
+                sb.setProgressTintList(ColorStateList.valueOf(U.MINT));
+                sb.setThumbTintList(ColorStateList.valueOf(U.MINT));
+            } catch (Throwable e) { }
+            sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(SeekBar s, int p, boolean u) {
+                    vol = p; vl.setText(volLabel + "  " + Lang.num(p) + "%");
+                }
+                @Override public void onStartTrackingTouch(SeekBar s) { }
+                @Override public void onStopTrackingTouch(SeekBar s) { }
+            });
+            vb.addView(sb, U.lp(U.MATCH, U.WRAP));
+            vb.setLayoutParams(U.lpm(this, U.MATCH, U.WRAP, 0, 5, 0, 5));
+            col.addView(vb);
+        }
+
+        // the pre-prayer reminder belongs to the five prayers only, never to sunrise
+        if (!sunrise) {
+        Switch sPre = sw(pre);
+        sPre.setOnCheckedChangeListener((v, c) -> pre = c);
+        col.addView(U.row(this, Lang.t("pset_pre"), sPre));
+
+        preMin = Store.preMin(this, idx);
+        preVal = U.tv(this, Store.preLabel(this, preMin), 15, U.MINT, U.plex(this));
+        LinearLayout pr = U.row(this, Lang.t("pset_pre_when"), preVal);
+        pr.setOnClickListener(v -> {
+            final int[] mins = Store.PRE_MINS;
+            String[] items = new String[mins.length];
+            for (int i = 0; i < mins.length; i++) items[i] = Store.preLabel(this, mins[i]);
+            dlg().setTitle(Lang.t("pset_pre_when")).setItems(items, (d, w) -> {
+                preMin = mins[w];
+                if (preVal != null) preVal.setText(Store.preLabel(this, preMin));
+            }).show();
+        });
+        col.addView(pr);
+        }
+
+        if (!sunrise) {
+            muzValue = U.tv(this, Muezzins.name(muz), 15, U.MINT, U.plex(this));
+            LinearLayout mr = U.row(this, Lang.t("pset_muezzin"), muzValue);
+            mr.setOnClickListener(v -> chooseMuezzin());
+            col.addView(mr);
+
+            Switch sDua = sw(dua);
+            sDua.setOnCheckedChangeListener((v, c) -> dua = c);
+            col.addView(U.row(this, Lang.t("pset_dua"), sDua));
+            Switch sIq = sw(iq);
+            sIq.setOnCheckedChangeListener((v, c) -> iq = c);
+            col.addView(U.row(this, Lang.t("pset_iqama"), sIq));
+        }
+
+        TextView save = U.tv(this, Lang.t("save"), 18, 0xFF090B10, U.plexBold(this));
+        save.setGravity(Gravity.CENTER);
+        save.setBackground(U.shape(this, U.GOLD, 26, 0, 0));
+        save.setPadding(0, U.dp(this, 14), 0, U.dp(this, 14));
+        save.setOnClickListener(v -> askApply());
+        col.addView(save, U.lpm(this, U.MATCH, U.WRAP, 0, 18, 0, 0));
+    }
+
+    private AlertDialog.Builder dlg() { return new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert); }
+
+    private void chooseMuezzin() {
+        final String[] ids = Muezzins.selectable(this);
+        String[] labels = new String[ids.length + 1];
+        for (int i = 0; i < ids.length; i++) labels[i] = (ids[i].equals(muz) ? "\u2713  " : "") + Muezzins.name(ids[i]);
+        labels[ids.length] = Lang.t("more_muezzins");
+        dlg().setTitle(Lang.t("pset_muezzin")).setItems(labels, (d, which) -> {
+            if (which < ids.length) { muz = ids[which]; if (muzValue != null) muzValue.setText(Muezzins.name(muz)); }
+            else startActivityForResult(new Intent(this, MuezzinListActivity.class).putExtra("sel", muz), 77);
+        }).show();
+    }
+
+    @Override protected void onActivityResult(int rq, int rs, Intent data) {
+        super.onActivityResult(rq, rs, data);
+        if (rq == 77 && rs == RESULT_OK && data != null) {
+            String id = data.getStringExtra("id");
+            if (id != null) { muz = id; if (muzValue != null) muzValue.setText(Muezzins.name(muz)); }
+        }
+    }
+
+    private void askApply() {
+        if (idx == 1) { write(new int[]{1}); return; }
+        dlg().setTitle(Lang.t("apply_title")).setMessage(Lang.t("apply_msg"))
+            .setPositiveButton(Lang.t("apply_all"), (d, w) -> write(new int[]{0, 2, 3, 4, 5}))
+            .setNegativeButton(Lang.t("apply_one"), (d, w) -> write(new int[]{idx}))
+            .setNeutralButton(Lang.t("cancel"), null).show();
+    }
+
+    private void write(int[] targets) {
+        for (int i : targets) {
+            Store.put(this, Store.k(i, "vol"), vol);
+            if (i != 1) {
+                Store.put(this, Store.k(i, "pre"), pre);
+                Store.put(this, Store.k(i, "pre_min"), preMin);
+                Store.put(this, Store.k(i, "muz"), muz);
+                Store.put(this, Store.k(i, "dua"), dua);
+                Store.put(this, Store.k(i, "iq"), iq);
+            } else {
+                // clear any pre-prayer reminder a previous version stored for sunrise
+                Store.put(this, Store.k(i, "pre"), false);
+            }
+        }
+        // the enable switch applies only to this time, unless saving for all prayers
+        for (int i : targets) Store.put(this, Store.k(i, "on"), on);
+        try { Scheduler.scheduleAll(this); } catch (Throwable e) { }
+        Toast.makeText(this, Lang.t("saved"), Toast.LENGTH_SHORT).show();
+        finish();
+    }
+}

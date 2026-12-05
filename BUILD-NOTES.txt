@@ -1,0 +1,223 @@
+واعظ (com.waaez) build notes
+============================
+
+Keystore (KEEP SAFE - this is the only key for the app):
+  ~/adhan/keys/adhan-release.jks  + keystore-password.txt   (alias: adhan)
+  copy: /downloads/adhan-release.jks + /downloads/keystore-password.txt
+  md5 jks 075325ce163135e1407d8ebe14b8856e
+  cert SHA-256 92c44f58a0db8b3407549c3145671d1ed76d3c408f64103508cad3d21e5f1259
+
+Build: cd ~/waed && ./build.sh  -> build/waed-phase3.apk (versionCode 3 / 3.0)
+Toolchain: ~/jdk (Temurin 17), ~/sdk/build-tools/34.0.0, android-34 platform.
+
+v3 SHIPPED to the user at 2:12 PM Dec 5 2026 (via gofile by main):
+  waed-phase3-a8d4d5c9.apk, 10,747,106 bytes, md5 adc1e8fa5eb77e62982623ffc6758b11
+  That build INCLUDES the salawat sound chooser.
+
+The source tree here matches that shipped build (chooser present). A local
+rebuild is byte-different only because apksigner stamps META-INF; the code is
+the same. Latest local rebuild md5: d903f6c502092745c2cc44eae08c8347.
+
+v3 content: Quran section (text only, offline, 114 surahs, 7 narrations each
+with its own KFGQPC font: hafs 6236, shubah 6236, bazzi 6220, susi 6218,
+duri 6217, warsh 6214, qalun 6214), salawat sound chooser, everything from v2.
+Quran assets: assets/quran/<key>.json + assets/quran/fonts/<key>.ttf + SOURCE.txt
+Source of the text: quran-ws/quran-text (KFGQPC mushaf text, CC BY 4.0 dataset).
+
+Next: v4 fix build from this tree when his feedback arrives. Do not bump
+versionCode below 3; next is 4 / 4.0.
+
+v4 SHIPPED (delivered to main at 2:19 PM Dec 5 2026):
+  /downloads/waed-phase4.apk, 12,340,669 bytes, md5 22734a220f2d454e3e667c7fb08adce6
+  versionCode 4 / 4.0. Same keystore. Everything from v3 plus the salawat sounds.
+  res/raw salawat sounds: salawat_sound.m4a (his own), salawat_sound_2.mp3 (hisnmuslim ar/98),
+  salawat_sound_3.mp3 (ar/54), salawat_sound_4.mp3 (ar/53). All four STT-verified as salawat.
+  Random mode: Store keys "sal_rand" (default true), "sal_last"; Salawat.next() never repeats
+  the previous sound. One notification channel per sound (channel sound is immutable).
+  To add more sounds later: drop res/raw/salawat_sound_5.mp3 etc.; they appear automatically.
+Next build: versionCode 5 / 5.0.
+
+v5 SHIPPED (delivered to main at 2:26 PM Dec 5 2026):
+  /downloads/waed-phase5.apk, 10,747,106 bytes, md5 4e9f75e132a954792e2353b9b7b8a725
+  versionCode 5 / 5.0. Same keystore.
+  Salawat: back to the single bundled sound (his own salawat_sound.m4a), no list, no random,
+  one channel (salawat_s1). Salawat.java and the hisnmuslim mp3s are gone.
+  Pre-prayer reminder: per-prayer minutes, Store key "p<idx>_pre_min", default 10 (main's call: nothing changes silently for existing installs),
+  options {5,10,15,20,30,45,60} in Store.PRE_MINS, label via Store.preLabel().
+  Scheduler.scheduleAll uses Store.preMin(i); AlarmReceiver type 1 text uses the same value.
+  The old fixed value was 10 minutes, and the default stays 10.
+STATE: v5 is BUILT LOCALLY and NOT delivered (main put it on hold; more changes coming).
+  The queued v5 changes are in the tree: single salawat sound again, per-prayer pre-reminder minutes.
+  Fold the remaining feedback into the same build and keep versionCode 5 / 5.0 unless main says otherwise.
+  Local build artifact: ~/waed/build/waed-phase5.apk (md5 4e9f75e132a954792e2353b9b7b8a725).
+
+=== v5 (versionCode 5, versionName 5.0) ===
+- Salawat: back to the single bundled recording (salawat_sound.m4a), chooser/random removed.
+- Pre-prayer reminder: offset picker {5,10,15,20,30,45,60} min, default 10, per prayer (p<idx>_pre_min).
+  Now PLAYS AUDIO: AlarmReceiver type 1 -> AdhanService kind 3 -> plays the raw clip named by
+  pref "pre_sound" (default "iqama_sound"), alarm stream, wakelock, 7-minute cap.
+  Notification for type 1 uses the silent channel "pre_reminder"; the sound comes from the player.
+  Sunrise (idx 1) keeps a notification but no audio.
+  Swap the clip: change the default in AdhanService kind 3, or write pref "pre_sound" = raw name.
+- New sixth section: مواعظ (MawaizActivity)
+  - assets/mawaiz.json: 56 items, categories from hadeethenc.com API, fields id/c/t/h/a/g/e/r,
+    filtered to صحيح/حسن. Read screen shows hadith + grade + reference + explanation.
+  - "الحصول على": MawaizReceiver posts a random item on a cadence (mw_on, mw_min; default 180).
+  - "بحث": bundled search (tokenized, tashkeel-folded) + archive.org advancedsearch for audio/movies,
+    then archive.org/metadata per item; play streams, download saves to filesDir/mawaiz.
+    No API key anywhere.
+  - Settings: reminder on/off, interval {30..1440}, default quality (mw_q), search sources.
+- Wording pass: tile_salawat shortened, pset_pre no longer says ١٠ دقائق, mw_from_archive Arabic only,
+  adhkar notes moved to فصحى, mw_get = "الحصول على".
+- Files added: Net.java, Archive.java, Mawaiz.java, MawaizActivity, MawaizReadActivity,
+  MawaizSearchActivity, MawaizItemActivity, MawaizSettingsActivity, MawaizReceiver.
+
+--- v5 clip update (same versionCode 5) ---
+His own pre-prayer reminder recording is now res/raw/pre_reminder.wav (97,004 B, PCM 16-bit mono 24 kHz,
+2.02 s, «الصلاة بعد قليل.», md5 4be57e960fa7d38bb1bd43b306792659, byte-identical to what he sent).
+AdhanService kind 3 plays Notif.PRE_RAW ("pre_reminder"); the old "pre_sound" pref default is removed.
+Fallback notification channel "pre_fb_s" carries the same clip. build.sh passes -0 wav to aapt2 so the
+wav stays uncompressed and openRawResourceFd works.
+Final APK: /downloads/waed-phase5.apk 10,882,408 B, md5 2999a0560b00d11b3af261288eeed00a.
+
+=== v6 (versionCode 6, versionName 6.0) ===
+- Full-screen adhan: AdhanFullScreenActivity (theme AdhanTheme, showWhenLocked/turnScreenOn,
+  launchMode singleInstance, excluded from recents). Opened two ways for reliability:
+  notification setFullScreenIntent (channel adhan_silent, IMPORTANCE_HIGH) + a direct startActivity
+  from AdhanService when kind == 0. USE_FULL_SCREEN_INTENT declared. Only for the adhan, not for the
+  iqama or the pre-prayer reminder. One button «إيقاف الأذان» sends com.waaez.STOP and finishes.
+  The screen closes itself when AdhanService.isPlaying() goes false (polled every 800ms, 6s grace).
+- Background: res/drawable-nodpi/adhan_bg.png (720x1280, generated geometric mihrab + rosette +
+  crescent, no faces, no text, no third-party assets).
+- Face-down silence: AdhanService registers TYPE_ACCELEROMETER while sounding; silence only after the
+  phone was face up during this adhan (z > -4) and then stays face down (z < -7.5) for 400ms.
+  Pref "flip_mute", default true. Switch in Settings > الأذان.
+- Adhan volume slider per prayer was already there (pset_volume) and is unchanged.
+--- v6 additions (same versionCode 6) ---
+- Volume keys stop the adhan while the full-screen adhan is up: AdhanFullScreenActivity.dispatchKeyEvent
+  consumes VOLUME_UP/DOWN/MUTE on ACTION_DOWN when pref "vol_stop" is on (default true), else passes through.
+  Switch «زرار الصوت يوقف الأذان» in Settings > الأذان. Note: keys can only be intercepted by the activity,
+  so this works while the adhan screen is showing (the normal case); it cannot work if that screen is blocked.
+- Stop from the notification: AdhanService already posts an ongoing notification with an action
+  (PendingIntent.getService -> com.waaez.STOP), label «إيقاف الأذان» for the adhan. The fallback notification
+  in AlarmReceiver now carries the same action. Works with the app closed.
+- Full-screen time TextView now sets TEXT_DIRECTION_RTL explicitly and the column follows the app language,
+  so the string from PrayerCalc.clock ("٥:١٢ ص", Arabic-Indic digits, colon, then ص/م) lays out RTL like the
+  prayer rows elsewhere in the app.
+
+=== v7 (versionCode 7, versionName 7.0) ===
+- Sound mix-up root cause: a NotificationChannel stores its sound as android.resource://<pkg>/<numeric id>.
+  In v4 raw/salawat_sound was 0x7f040003; in v5/v6 that same id is raw/pre_reminder (adding pre_reminder.wav
+  shifted the ids). The salawat channel created on the phone in v4 therefore played the pre-prayer clip after
+  the update, and a channel's sound cannot be changed once created. Fix: Notif.CH_VER ("v7") is appended to
+  every sound-bearing channel id (salawat_s_v7, salawat_n_v7, pre_fb_s_v7, adhan_fb_<muezzin>_<s|f|n>_v7) and
+  ensureChannels deletes any old salawat_/pre_fb_/adhan_fb_ channel that does not carry the current version.
+  MainActivity now calls Notif.ensureChannels on open so the cleanup happens at first launch after update.
+- مواعظ controls: the three pills were added with width 0 and no layout weight, so they collapsed to zero
+  width and were invisible. Now: a search field (hint «ابحث عن موعظة أو خطبة») with a gold «بحث» button at the
+  top of the section, and below it «الحصول على» + «الإعدادات» pills at weight 1. MawaizSearchActivity accepts
+  an initial query ("q" extra) and runs it on open.
+  Widths on a 360dp screen: content 320dp; search button 62dp, field 250dp (hint 138dp, fits); pills 157dp
+  each, labels 70dp and 51dp (fit on one line).
+Final APK: /downloads/waed-phase7.apk 11,066,808 B, md5 d86df2004f550deb9dbd4d0bda95194d.
+- مواعظ card layout: padding 16dp inside the card, hadith title capped at 3 lines and the explanation at
+  2 lines, both END-ellipsized, text views match_parent inside the card so nothing can draw outside it.
+- Duplicate check on assets/mawaiz.json: 56 items, 56 unique hadith texts after normalising diacritics and
+  alef/ya/ta-marbuta, no duplicate ids and no duplicate titles. Per category: الرقائق 8, الزهد 8, التوبة 8,
+  الموت 8, فضل الصلاة 8, أعمال القلوب 7, الجنة والنار 5, أهوال القبور 4.
+Final v7 APK: /downloads/waed-phase7.apk 11,066,808 B, md5 5ff0dcb623e2b6a83c637d3c5f53f0d1.
+
+=== v7 (same versionCode 7 / 7.0) - proofreading pass + sunrise change ===
+- assets/mawaiz.json proofread against hadeethenc.com: all 56 hadith texts, titles, explanations and grades
+  were re-fetched from the API and compared byte for byte: 0 differences. Language corrections applied to the
+  explanations (deliberate deviations from the source strings): 66535 «لا يكونا مؤمنًا»->«لا يكون مؤمنًا»;
+  3880 «والمسكون»->«والمسكن»; 3290 «ماأعطى»->«ما أعطى»; 3295 «صلي الله»->«صلى الله»; 65004 «تملا»->«تملأ»;
+  3331 «عُقََد»->«عُقَد»; 3366 «عزم بأن يأمر»->«عزم على أن يأمر»; 4555 first word of the explanation had
+  scrambled diacritics and a missing ya (يُبَِّنُ) -> «يُبَيِّنُ»; title 3569 space before the colon removed.
+  Plus punctuation spacing (space before ، . : removed in 10 items), space after an opening quote in 5 items,
+  zero-width control characters stripped from title 66121, trailing spaces/blank lines trimmed in 20 items.
+  The hadith texts themselves were NOT touched.
+- Sunrise: PrayerSettingsActivity no longer shows a pre-prayer reminder row or its offset picker for idx 1,
+  and no enable row either; it shows the time, one switch «تنبيه صوتي عند الشروق» (Store.prayerOn(1)) and the
+  volume slider («مستوى صوت تنبيه الشروق», Store.vol(1)). Scheduler skips pre alarms for i==1 and
+  AlarmReceiver ignores a leftover type-1 alarm for sunrise. Store.pre(1) is forced false on save.
+- New bundled sound res/raw/sunrise_birds.m4a (25.0 s, 308,087 B, AAC 96k mono). Source: Wikimedia Commons
+  File:Dawnchorus-uk.ogg, "Public domain recording of a dawn chorus in Shipton Gorge, West Dorset, UK",
+  by Silas S. Brown, 2008-04-02, public domain. Segment 2385-2410 s, highpass 120 Hz, light FFT denoise
+  (afftdn nr=10 nf=-45), +9 dB, limiter 0.9, 0.4 s fade in / 0.7 s fade out. No attribution required; credited
+  anyway. Plays once through the foreground player (kind 4) on the alarm stream at the sunrise volume, with a
+  silent foreground notification and a stop action; fallback channel sunrise_fb_s_v7 carries the same sound.
+- build.sh: aapt2 link now also passes -0 m4a so the file is stored uncompressed for openRawResourceFd.
+
+=== v8 (versionCode 8 / 8.0) - new section الراديو + full audit ===
+- New: RadioActivity / RadioSettingsActivity / RadioService / Radio.java. 14 stations, every stream opened and
+  decoded at build time (3 s of real PCM). Sources: mp3quran.net api/v3/radios for the qurango.net streams,
+  radiojar for the two flagship stations. مشاري العفاسي and ماهر المعيقلي returned a 5XX at build time and are
+  not shipped.
+- Player: foreground service, MediaPlayer on the music stream, notification with the station and a stop action,
+  sleep timer 15/30/45/60, favourites first in the list, mobile-data warning, no-internet banner, Arabic states.
+- Home grid: 7th tile الراديو, full width, same style as the other tiles.
+- Audit fixes: iqama had no sound fallback channel (a failed foreground start fell back to the adhan sound) ->
+  new iqama_fb_s_v7 channel used by AdhanService and AlarmReceiver. Verified: no Lang key used without a
+  definition, no Latin text left in the Arabic column, no view added with width 0 and no weight anywhere.
+- Known gap reported: the «دعاء بعد الأذان» switch has no bundled recording (res/raw/dua_after_adhan does not
+  exist), so turning it on currently adds no audio after the adhan. Pre-existing since v5.
+
+=== v9 WORK IN PROGRESS (versionCode 9 / 9.0, not built yet) ===
+Scope from the parent: new section الأحاديث النبوية (رياض الصالحين style chapters), new section قصص الصحابة
+(bundled + online search, in-app audio, download), new Qibla screen, full review, APK.
+Done so far:
+- data/hadiths_raw/: 217 hadith JSON files fetched from hadeethenc.com /hadeeths/one (fields: id, title, hadeeth,
+  attribution, grade, explanation, reference, categories). Chapters fetched: 59 الإيمان بالله, 63 اليوم الآخر,
+  12 فضائل القرآن, 268 الأدعية والأذكار, 267 الآداب الشرعية, 266 فقه الأخلاق, 265 الفضائل, 269 الرقائق,
+  66 الصحابة, 121 فقه العبادات (first 15), plus 133 الطهارة, 134 الصلاة, 136 الزكاة, 137 الصيام, 138 الحج (20 each).
+- data/hadeethenc_categories.json: the full 493-category tree from /categories/list.
+- Qibla math verified with two independent formulas: Fayyum 29.3084/30.8428 -> 132.16 deg, 1257.4 km;
+  30.84/30.84 -> 137.34 deg; Cairo 30.0444/31.2357 -> 136.14 deg. Formula in the parent message is correct.
+Next: build assets/hadiths.json (chapters -> hadiths), the two section UIs + settings, the Qibla screen with
+rotation-vector sensor, home tiles, review, then build v9.
+- assets/hadiths.json v9 state: 14 chapters / 214 hadiths (from 220+ raw records in data/hadiths_raw).
+  Counts: الإيمان 15، الطهارة 17، الصلاة 17، الزكاة 19، الصيام 17، الحج 18، فضائل القرآن 15، الذكر 14،
+  الآداب 15، الأخلاق 14، الفضائل 15، الصحابة 14، الزهد 10، اليوم الآخر 14.
+  TO DO before building: widen 134 (الصلاة) and 133 (الطهارة) to >=20 and 269 (الزهد) to >=12, target ~250 total.
+  Note: chapter 121 فقه العبادات is a generic catch-all and is now EXCLUDED from assembly (it was stealing
+  prayer/purity hadiths); prefer the specific category when the same hadith appears in both.
+  Rebuild script pattern: glob data/hadiths_raw/*.json, keep the record whose cid has the lowest rank in the
+  chapter order, then dump {"chapters":[{id,t,items:[{id,t,h,g,a,r,e}]}]} to assets/hadiths.json.
+
+== v10 WIP (رياض الصالحين كامل + قصص موسّعة) ==
+Data sources:
+- Hadith structure: sunnah.com book pages fetched through r.jina.ai into data/riyad/pages/*.md
+  (00.md = /riyadussalihin/introduction = كتاب المقدمات, 01..19 = the other كتب; /20 is 404).
+  parse_pages.py -> data/riyad/chapters.json = 367 أبواب, 20 كتب, hadith numbers 1..1896 all present.
+- Hadith text/reference: CheeseWithSauce/HadithsJSONFormat Sunnah/riyadussalihin/*.json
+  (sunnah.com scrape, arabic + "Riyad as-Salihin N" reference), stored in data/riyad/sunnah/.
+- build_hadiths.py -> assets/hadiths.json = {"books":[{t,chapters:[{t,items:[{n,t,g,a,r}]}]}]}
+  20 books / 365 chapters / 1896 hadiths; g = in-text takhrij ((...)), a = narrator, r = "رياض الصالحين N".
+  No شرح in this source: e is empty on purpose.
+- Stories: data/stories_wiki.json (146 ar.wikipedia companion bios, full extracts trimmed to 6000,
+  source label + article URL) + 3 wikisource البداية والنهاية biographies + 14 hadeethenc hadith entries
+  -> assets/stories.json = {"stories":[{n,t,s,u}]} = 153 entries.
+Code done: Hadiths.java reads the new books shape (falls back to flat chapters), HadithsActivity shows
+book headers + chapters, search shows book · chapter · reference.
+Build: ./build.sh -> build/waed-phase10.apk, versionCode 10 / 10.0 (built ok, 11,935,361 B).
+TODO next run: stories multi-source search (wikipedia + wikisource + archive.org, dedupe, >=30 results,
+source/type/length labels), HadithActivity text-field check (it.t vs it.h), review checklist, verify, deliver.
+
+== v10 shipped build ==
+Hadiths UI: books -> chapters -> hadith screen. Hadiths.java reads {"books":[...]}; search covers all 1896.
+Stories: WebSearch.java queries ar.wikipedia + ar.wikisource search APIs + archive.org, merges, de-dupes by
+normalised title, up to 36 results, each labelled source · type · length; text rows open in the browser,
+audio rows keep listen/download. One source failing (429/offline) does not stop the others.
+
+== v11 ==
+أذكار المساء audio: assets/adhkar_audio/evening.m4a (48k mono AAC, 704 s, 4,365,904 B).
+Source: archive.org item 02._2024031402. "أذكار المساء لتحصين نفسك للشيخ عمر عبد الكافي",
+licence CC0 1.0. Verified by speech-to-text that it recites أذكار المساء ("أمسينا وأمسى الملك لله").
+adhkar.json: evening "a" = "asset:evening"; morning/h28 keep hisnmuslim URLs (028 / 029),
+both verified by speech-to-text ("أصبحنا وأصبح الملك لله" / "باسمك اللهم أموت وأحيا").
+AdhkarAudio: unpacks the bundled asset on first use (isBundled = evening only), supports .m4a,
+guards the "asset:" pseudo-URL in download().
+Settings: only morning / evening / h28 (Adhkar.isScheduledSet); stale adh_on_ flags cleared,
+their alarms cancelled, Scheduler + AdhkarReceiver refuse other ids.
+AdhkarListActivity: listen button hidden when a set has no audio (no «غير متوفر» toast).

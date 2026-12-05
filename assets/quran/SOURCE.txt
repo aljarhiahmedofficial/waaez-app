@@ -1,0 +1,21 @@
+Quran text and fonts bundled in this folder
+==========================================
+
+Text source: quran-text by quran-ws - https://github.com/quran-ws/quran-text
+Licence: CC BY 4.0 for the dataset work; the mushaf text itself is a
+King Fahd Glorious Qur'an Printing Complex (KFGQPC) release, redistributed
+unmodified. The text was not changed in any way here; it was only regrouped
+from word lists into one string per ayah, with the ayah boundaries taken from
+the source file's own ayah_starts index.
+
+Fonts: KFGQPC Uthmanic fonts, copied unmodified from the same packages.
+  hafs.ttf    <- UthmanicHafs-v-3.0.ttf
+  warsh.ttf   <- UthmanicWarsh-v-3.0.ttf
+  qalun.ttf   <- UthmanicQaloun-v-3.0.ttf
+  shubah.ttf  <- UthmanicShubah-v-3.0.ttf
+  duri.ttf    <- UthmanicDouri-V20.ttf
+  susi.ttf    <- UthmanicSousi-v-3.0.ttf
+  bazzi.ttf   <- UthmanicBazzi-v-3.0.ttf
+
+Ayah counts as shipped (each narration keeps its own counting system):
+  hafs 6236, shubah 6236, bazzi 6220, susi 6218, duri 6217, warsh 6214, qalun 6214

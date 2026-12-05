@@ -1,0 +1,294 @@
+package com.waaez;
+
+import android.content.Context;
+import android.content.res.Configuration;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/** Tiny in-code translation table (Arabic default, English) and number formatting. */
+final class Lang {
+    static String cur = "ar";
+    private static final Map<String, String[]> M = new HashMap<>();
+    private static void p(String k, String ar, String en) { M.put(k, new String[]{ar, en}); }
+
+    static {
+        p("app", "واعظ", "Wa'iz");
+        p("st_src_wiki", "ويكيبيديا", "Wikipedia");
+        p("st_src_ws", "ويكي مصدر", "Wikisource");
+        p("st_src_ar", "أرشيف.org (صوت)", "archive.org (audio)");
+        p("st_type_text", "نص", "text");
+        p("st_type_audio", "صوت", "audio");
+        p("st_multi", "نتائج من ويكيبيديا وويكي مصدر وأرشيف.org", "Results from Wikipedia, Wikisource and archive.org");
+        p("st_chars", "حرفًا", "chars");
+        p("tagline", "مواقيت الصلاة والأذان", "Prayer times & Adhan");
+        p("my_location", "موقعي الحالي", "My location");
+        p("next_prayer", "الصلاة القادمة", "Next prayer");
+        p("today_times", "مواقيت اليوم", "Today's times");
+        p("fajr", "الفجر", "Fajr"); p("sunrise", "الشروق", "Sunrise"); p("dhuhr", "الظهر", "Dhuhr");
+        p("asr", "العصر", "Asr"); p("maghrib", "المغرب", "Maghrib"); p("isha", "العشاء", "Isha");
+        p("am", "ص", "AM"); p("pm", "م", "PM");
+        p("tile_adhan", "الأذان", "Adhan"); p("tile_quran", "القرآن", "Quran"); p("tile_adhkar", "الأذكار", "Adhkar");
+        p("tile_tasbeeh", "السبحة", "Tasbeeh"); p("tile_salawat", "الصلاة على النبي", "Salawat");
+        p("tile_mawaiz", "المواعظ", "Exhortations");
+        p("tile_radio", "الراديو", "Radio");
+        p("tile_hadiths", "الأحاديث", "Hadiths");
+        p("tile_stories", "قصص الصحابة", "Companions");
+        p("tile_qibla", "القبلة", "Qibla");
+        p("hd_title", "الأحاديث النبوية", "Prophetic hadiths");
+        p("hd_chapters", "الأبواب", "Chapters");
+        p("hd_hadiths", "حديثًا", "hadiths");
+        p("hd_search_hint", "ابحث في الأحاديث", "Search the hadiths");
+        p("hd_no_results", "لا توجد نتائج. جرّب كلمة أخرى.", "No results. Try another word.");
+        p("hd_in_chapter", "حديثًا في هذا الباب", "hadiths in this chapter");
+        p("hd_foot", "إجمالي الأحاديث المحفوظة:", "Total hadiths stored:");
+        p("hd_grade", "الدرجة", "Grade");
+        p("hd_ref", "المرجع", "Reference");
+        p("hd_expl", "الشرح", "Explanation");
+        p("hd_copy", "نسخ", "Copy");
+        p("hd_share", "مشاركة", "Share");
+        p("hd_copied", "تم النسخ", "Copied");
+        p("hd_settings", "إعدادات الأحاديث", "Hadith settings");
+        p("hd_font", "حجم خط الحديث", "Hadith text size");
+        p("hd_show_expl", "إظهار التخريج والدرجة مع الحديث", "Show the takhrij and grade with the hadith");
+        p("hd_preview", "قال رسول الله صلى الله عليه وسلم: إنما الأعمال بالنيات.", "The Prophet, peace be upon him, said: deeds are but by intention.");
+        p("hd_settings_note", "الأبواب / الأحاديث المحفوظة:", "Chapters / hadiths stored:");
+        p("st_title", "قصص الصحابة", "Stories of the companions");
+        p("st_search_hint", "ابحث باسم الصحابي أو موضوع", "Search a companion or a topic");
+        p("st_settings", "إعدادات القصص", "Story settings");
+        p("st_source", "المصدر", "Source");
+        p("st_listen", "استماع", "Listen");
+        p("st_download", "تحميل", "Download");
+        p("st_downloaded", "محفوظ", "Saved");
+        p("st_downloading", "جارٍ التحميل…", "Downloading…");
+        p("st_quality", "جودة التحميل الافتراضية", "Default download quality");
+        p("st_use", "مصادر البحث", "Search sources");
+        p("st_use_all", "المحفوظة والإنترنت", "Stored and online");
+        p("st_use_local", "المحفوظة فقط", "Stored only");
+        p("st_use_online", "الإنترنت فقط", "Online only");
+        p("st_searching", "جارٍ البحث…", "Searching…");
+        p("st_no_results", "لا توجد نتائج. جرّب اسمًا أو موضوعًا آخر.", "No results. Try another name or topic.");
+        p("st_no_net", "لا يوجد اتصال بالإنترنت. البحث في المحفوظات فقط.", "No internet connection. Searching the stored set only.");
+        p("st_playing", "جارٍ التشغيل…", "Playing…");
+        p("st_play_failed", "تعذر التشغيل.", "Could not play.");
+        p("st_bundled", "من القصص المحفوظة", "From the stored stories");
+        p("st_online", "من الإنترنت", "From the internet");
+        p("st_settings_note", "البحث يجد القصص المحفوظة داخل التطبيق، ويبحث أيضًا في تسجيلات الصوت على الإنترنت، ويمكن تحميلها والاستماع لها بعد ذلك بدون إنترنت.", "Search finds the stories stored in the app and also searches online audio recordings, which can be downloaded and then played without internet.");
+        p("qb_title", "القبلة", "Qibla");
+        p("qb_bearing", "اتجاه القبلة", "Qibla bearing");
+        p("qb_distance", "المسافة إلى مكة", "Distance to Makkah");
+        p("qb_aligned", "أنت في اتجاه القبلة", "You are facing the Qibla");
+        p("qb_calibrate", "دقة الحساس منخفضة. حرّك الهاتف على شكل رقم ٨ للمعايرة.", "Sensor accuracy is low. Move the phone in a figure eight to calibrate.");
+        p("qb_no_compass", "هاتفك لا يحتوي على بوصلة. استخدم الزاوية بالدرجات.", "Your phone has no compass. Use the bearing in degrees.");
+        p("qb_no_loc", "لم يُحدد الموقع بعد. اضغط لتحديد موقعك.", "No location yet. Tap to set your location.");
+        p("qb_location", "الموقع", "Location");
+        p("qb_north", "ش", "N");
+        p("qb_km", "كم", "km");
+        p("qb_deg", "درجة", "deg");
+        p("qb_hint", "وجّه أعلى الهاتف إلى العلامة الذهبية.", "Point the top of the phone at the gold mark.");
+        p("rd_title", "الراديو", "Radio");
+        p("rd_settings", "إعدادات الراديو", "Radio settings");
+        p("rd_now", "يُشغّل الآن", "Now playing");
+        p("rd_stop", "إيقاف", "Stop");
+        p("rd_buffering", "جارٍ التحميل…", "Buffering…");
+        p("rd_stopped", "متوقف", "Stopped");
+        p("rd_error", "تعذر تشغيل الإذاعة. جرّب محطة أخرى أو تحقق من الاتصال.", "Could not play the station. Try another one or check the connection.");
+        p("rd_no_net", "لا يوجد اتصال بالإنترنت. الراديو يحتاج اتصالًا للتشغيل.", "No internet connection. The radio needs a connection.");
+        p("rd_none_playing", "لم تُختر محطة", "No station playing");
+        p("rd_stations", "المحطات", "Stations");
+        p("rd_sleep", "مؤقت النوم", "Sleep timer");
+        p("rd_sleep_off", "إيقاف المؤقت", "Turn the timer off");
+        p("rd_sleep_need", "شغّل محطة أولًا ثم اضبط المؤقت.", "Start a station first, then set the timer.");
+        p("rd_continue", "متابعة", "Continue");
+        p("rd_mobile", "تنبيه استخدام بيانات الجوال", "Warn on mobile data");
+        p("rd_mobile_msg", "أنت تستخدم بيانات الجوال، وسيستهلك البث من باقتك. هل تريد المتابعة؟", "You are on mobile data and the stream will use your data plan. Continue?");
+        p("rd_default", "المحطة الافتراضية", "Default station");
+        p("rd_auto", "التشغيل التلقائي عند فتح الراديو", "Autoplay when the radio opens");
+        p("rd_quality", "جودة البث", "Stream quality");
+        p("rd_quality_one", "كل المحطات المتاحة تبث بجودة واحدة.", "Every station available broadcasts a single stream.");
+        p("rd_high", "عالية", "High");
+        p("rd_low", "موفرة للبيانات", "Data saving");
+        p("rd_none", "لا شيء", "None");
+        p("rd_settings_note", "المحطات تُبث عبر الإنترنت، فتحتاج اتصالًا. التشغيل يستمر بعد إغلاق التطبيق، ويمكن إيقافه من الإشعار.", "Stations stream over the internet, so a connection is needed. Playback continues after the app closes and can be stopped from the notification.");
+        p("pre_after", "بعد", "in");
+        p("mw_title", "المواعظ", "Exhortations");
+        p("mw_note", "مواعظ مختارة محفوظة داخل التطبيق تعمل بدون إنترنت، وتذكير دوري بموعظة، وبحث في الخطب والدروس على الإنترنت.",
+            "Selected exhortations stored in the app and available offline, a periodic reminder, and a search over sermons online.");
+        p("mw_search", "بحث", "Search");
+        p("mw_search_hint", "ابحث عن موعظة أو خطبة", "search for a sermon");
+        p("mw_searching", "جارٍ البحث…", "Searching…");
+        p("mw_no_results", "لا توجد نتائج. جرّب كلمة أخرى.", "No results. Try another word.");
+        p("mw_search_offline", "تعذر الاتصال بالإنترنت.", "No internet connection.");
+        p("mw_from_bundle", "من المواعظ المحفوظة", "From the stored exhortations");
+        p("mw_from_archive", "خطب ودروس صوتية ومرئية من الإنترنت", "Audio and video sermons from the internet");
+        p("mw_get", "الحصول على", "Get one");
+        p("mw_get_on", "إيقاف التذكير", "Stop the reminder");
+        p("mw_interval", "الفاصل بين التذكيرات", "Interval between reminders");
+        p("mw_quality", "جودة التحميل الافتراضية", "Default download quality");
+        p("mw_settings", "إعدادات المواعظ", "Exhortation settings");
+        p("mw_settings_note", "التذكير يرسل موعظة واحدة كل الفاصل الذي تختاره، ويعمل بعد إغلاق التطبيق.",
+            "The reminder sends one exhortation each interval, and works after the app is closed.");
+        p("mw_src_audio", "البحث في الخطب الصوتية والمرئية", "Search audio and video sermons");
+        p("mw_src_text", "البحث في المواعظ المحفوظة", "Search stored exhortations");
+        p("mw_loading", "جارٍ تحميل الملفات…", "Loading files…");
+        p("mw_no_files", "لا توجد ملفات قابلة للتشغيل في هذا العنصر.", "No playable files in this item.");
+        p("mw_playing", "جارٍ التشغيل…", "Playing…");
+        p("mw_play_failed", "تعذر التشغيل.", "Could not play.");
+        p("mw_download", "تحميل", "Download");
+        p("mw_saved", "محفوظ", "Saved");
+        p("mw_failed_short", "فشل", "Failed");
+        p("mw_failed", "تعذر تحميل المواعظ.", "Could not load the exhortations.");
+        p("mw_expl", "الشرح", "Explanation");
+        p("mw_q_note", "الملفات مرتبة حسب الجودة المختارة في الإعدادات، ويمكنك اختيار أي ملف.",
+            "Files are sorted by the quality chosen in settings; you can still pick any file.");
+        p("settings", "الإعدادات", "Settings");
+        p("soon", "قريبًا", "Coming soon");
+        p("soon_note", "هذا القسم قيد التطوير. هذه شاشة مؤقتة وستُستبدل في التحديث القادم.", "This section is under development. This is a temporary screen and will be replaced in a coming update.");
+        p("hijri_suffix", "هـ", "AH");
+        p("remaining_ar", "باقي ", "");
+        // onboarding
+        p("ob_title_perm", "أذونات التطبيق", "App permissions");
+        p("ob_perm_note", "تساعد هذه الأذونات على تشغيل الأذان في وقته حتى لو كان التطبيق مغلقًا. يمكنك تخطي أي إذن وتفعيله لاحقًا.", "These permissions let the adhan play on time even when the app is closed. You can skip any of them and enable it later.");
+        p("perm_loc", "الموقع (لحساب المواقيت تلقائيًا)", "Location (to compute times automatically)");
+        p("perm_notif", "الإشعارات (لتنبيهات الأذان)", "Notifications (for adhan alerts)");
+        p("perm_overlay", "العرض فوق التطبيقات الأخرى", "Display over other apps");
+        p("perm_alarm", "المنبهات الدقيقة (لتوقيت الأذان بالثانية)", "Exact alarms (for precise adhan timing)");
+        p("allow", "السماح", "Allow"); p("allowed", "مفعّل", "Enabled");
+        p("continue", "متابعة", "Continue"); p("save", "حفظ", "Save"); p("cancel", "إلغاء", "Cancel");
+        p("ob_title_lang", "اختر اللغة", "Choose language");
+        p("lang_ar", "العربية", "Arabic (العربية)"); p("lang_en", "English (الإنجليزية)", "English");
+        p("ob_title_loc", "اختر موقعك", "Choose your location");
+        p("loc_auto", "تحديد الموقع تلقائيًا", "Detect location automatically");
+        p("loc_manual", "اختيار الموقع يدويًا", "Choose location manually");
+        p("loc_finding", "جارٍ تحديد موقعك...", "Finding your location...");
+        p("loc_failed", "تعذر تحديد الموقع. تأكد من تشغيل الموقع أو اختر يدويًا.", "Could not find your location. Make sure location is on, or choose manually.");
+        p("loc_current", "الموقع الحالي: ", "Current location: ");
+        p("loc_none", "لم يتم اختيار موقع بعد", "No location chosen yet");
+        p("pick_country", "اختر الدولة", "Choose country"); p("pick_state", "اختر المحافظة / المنطقة", "Choose governorate / region");
+        p("loc_saved", "تم حفظ الموقع", "Location saved");
+        p("need_loc", "اختر موقعك أولًا", "Please choose a location first");
+        // adhan screen / settings
+        p("pset_enable", "تفعيل التنبيه", "Enable alert");
+        p("pset_volume", "مستوى صوت الأذان", "Adhan volume");
+        p("pset_sun_sound", "تنبيه صوتي عند الشروق", "Sunrise sound alert");
+        p("pset_sun_vol", "مستوى صوت تنبيه الشروق", "Sunrise alert volume");
+        p("sun_body", "حان وقت الشروق", "It is sunrise");
+        p("pset_pre", "تذكير قبل الصلاة", "Reminder before prayer");
+        p("pset_muezzin", "المؤذن", "Muezzin");
+        p("pset_dua", "دعاء بعد الأذان", "Dua after the adhan");
+        p("pset_iqama", "الإقامة (بعد ١٠ دقائق من الأذان)", "Iqama (10 minutes after the adhan)");
+        p("more_muezzins", "تحميل المزيد من أصوات المؤذنين", "Download more muezzin voices");
+        p("apply_title", "تطبيق الإعدادات", "Apply settings");
+        p("apply_msg", "هل تريد تطبيق هذه الإعدادات على كل أوقات الصلاة أم على هذا الوقت فقط؟", "Apply these settings to all prayer times or only this one?");
+        p("apply_all", "كل الأوقات", "All times"); p("apply_one", "هذا الوقت فقط", "This one only");
+        p("saved", "تم الحفظ", "Saved");
+        p("listen", "استماع", "Listen"); p("stop", "إيقاف", "Stop"); p("choose", "اختيار", "Select");
+        p("sound_missing", "ملف الصوت غير متوفر بعد", "Sound file not available yet");
+        p("muez_list_title", "أصوات المؤذنين", "Muezzin voices");
+        p("muez_d1", "الشيخ عبد الله كامل", "Sheikh Abdullah Kamel");
+        p("muez_d2", "الشيخ أحمد النفيس", "Sheikh Ahmed El-Nafis");
+        p("muez_more_note", "أصوات مؤذنين مسجّلة ومتاحة للاستماع ثم التحميل. الاستماع يحتاج إنترنت، وبعد التحميل يعمل الأذان بدون إنترنت ويصبح الصوت متاحًا لكل أوقات الصلاة.", "Recorded muezzin voices: listen first, then download. Listening needs internet; once downloaded the adhan plays offline and the voice can be used for any prayer.");
+        p("download", "تحميل", "Download");
+        p("downloading", "جارٍ التحميل", "Downloading");
+        p("downloaded", "تم التحميل", "Downloaded");
+        p("download_failed", "تعذر التحميل. تحقق من الإنترنت وحاول مرة أخرى.", "Download failed. Check your connection and try again.");
+        p("download_first", "حمّل الصوت أولًا ثم اختره.", "Download the voice first, then select it.");
+        p("sound_failed", "تعذر تشغيل الصوت. تحقق من الإنترنت.", "Could not play the sound. Check your connection.");
+        p("loading", "جارٍ التشغيل", "Loading");
+        p("stream_fallback", "تعذر التشغيل المباشر، جارٍ تحميل الصوت لتشغيله.", "Direct playback failed; downloading the sound to play it.");
+        // adhkar
+        p("adhkar_note", "النصوص من «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني، وأذكار الصباح والمساء من قاعدة بيانات أذكار الصباح والمساء المفتوحة.", "Texts from Hisn al-Muslim by Sheikh Sa'id al-Qahtani; morning and evening adhkar from the open Morning & Evening Adhkar database.");
+        p("adhkar_repeat", "التكرار", "Repeat");
+        p("adhkar_missing", "تعذر تحميل نصوص الأذكار.", "Could not load the adhkar texts.");
+        p("adhkar_settings", "إعدادات الأذكار", "Adhkar settings");
+        p("adhkar_settings_note", "ثلاثة أقسام فقط لها جدول: أذكار الصباح، وأذكار المساء، وأذكار النوم. شغّل ما تريده واختر وقته: يعمل الصوت وحده في ذلك الوقت حتى لو كان التطبيق مغلقًا.", "Only three sets have a schedule: morning, evening and sleep adhkar. Turn one on and pick its time: the audio plays on its own at that time, even with the app closed.");
+        p("adhkar_read", "قراءة الأذكار", "Read the adhkar");
+        p("adhkar_listen_note", "يمكنك سماع القسم كاملًا بصوته، أو قراءته سطرًا سطرًا أدناه.", "Listen to the whole set, or read it line by line below.");
+        p("adhkar_no_audio", "الصوت غير متوفر لهذا القسم", "No audio available for this set");
+        p("adhkar_playing", "جارٍ تشغيل الأذكار", "Playing the adhkar");
+        p("adhkar_off", "موقوف", "Off");
+        p("adhkar_after", "بعد", "After");
+        p("adhkar_fixed", "وقت محدد", "A fixed time");
+        p("adhkar_time_title", "وقت الأذكار", "Adhkar time");
+        // tasbeeh / salawat
+        p("tasbeeh_title", "السبحة", "Tasbeeh"); p("reset", "تصفير العداد", "Reset");
+        p("tap_hint", "اضغط للتسبيح", "Tap to count");
+        p("sal_title", "التذكير بالصلاة على النبي", "Salawat reminder");
+        p("sal_on", "تفعيل التذكير", "Enable reminder"); p("sal_interval", "الفاصل بين التذكيرات", "Interval between reminders");
+        p("sal_text", "اللهم صلِّ وسلِّم على نبينا محمد ﷺ", "O Allah, send blessings and peace upon our Prophet Muhammad ﷺ");
+        p("sal_text2", "صلى الله عليه وسلم", "Peace and blessings be upon him");
+        p("sal_note", "يعمل التذكير بالصوت المرفق، ويحتاج أن يسمح الهاتف للتطبيق بالإشعارات والمنبهات.", "The reminder uses the bundled sound and needs notification and alarm permission on your phone.");
+        p("pset_pre_when", "وقت التذكير قبل الصلاة", "Reminder time before prayer");
+        p("fs_now", "حان الآن وقت الصلاة", "It is time for prayer");
+        p("fs_stop", "إيقاف الأذان", "Stop the adhan");
+        p("set_flip", "اقلب التليفون على وشه لإسكات الأذان", "Flip the phone face down to silence the adhan");
+        p("set_flip_note", "إذا قلبت الهاتف على وجهه وهو يؤذّن يسكت فورًا، وإعادته لا تُعيد تشغيله.",
+            "Turning the phone face down while the adhan plays silences it at once; turning it back does not start it again.");
+        p("set_vol_stop", "زرار الصوت يوقف الأذان", "A volume key stops the adhan");
+        p("set_vol_stop_note", "إذا ضغطت على زرار الصوت وشاشة الأذان ظاهرة، يتوقف الأذان بدل تغيير الصوت. أطفئها إذا تفضّل أن تغيّر الأزرار الصوت فقط.",
+            "While the adhan screen is up, a volume key stops the adhan instead of changing the volume. Turn this off if you would rather the keys only change the volume.");
+        p("ch_adhan", "الأذان", "Adhan"); p("ch_rem", "تذكير الصلاة", "Prayer reminders"); p("ch_sal", "الصلاة على النبي", "Salawat");
+        p("rem_body", "بعد ١٠ دقائق: ", "In 10 minutes: ");
+        p("adhan_body", "حان الآن وقت ", "It is now time for ");
+        p("iqama_body", "إقامة صلاة ", "Iqama for ");
+        // settings
+        p("set_time", "الوقت والموقع", "Time & location"); p("set_adhan", "إعدادات الأذان", "Adhan settings"); p("set_general", "عام", "General");
+        p("set_location", "الموقع", "Location"); p("set_method", "طريقة الحساب", "Calculation method");
+        p("set_dst", "التوقيت الصيفي", "Daylight saving time"); p("set_dst_note", "عند الإيقاف تُحسب المواقيت بالتوقيت الشتوي دائمًا", "When off, times always use standard time");
+        p("set_hijri", "تعديل التاريخ الهجري", "Hijri date adjustment"); p("set_lang", "اللغة", "Language");
+        p("set_share", "مشاركة التطبيق", "Share the app");
+        p("share_text", "جرّب تطبيق واعظ لمواقيت الصلاة والأذان (يعمل بدون إنترنت).", "Try Wa'iz, a prayer times and adhan app (works offline).");
+        p("share_via", "مشاركة عبر", "Share via");
+        p("day", "يوم", "day");
+        p("alarm_perm_hint", "للسماح بتوقيت دقيق للأذان فعّل «المنبهات والتذكيرات» للتطبيق.", "For exact adhan timing, allow \"Alarms & reminders\" for the app.");
+        p("notif_hint", "فعّل إذن الإشعارات من إعدادات الهاتف ليظهر التنبيه.", "Enable notification permission in phone settings so alerts appear.");
+        // quran
+        p("quran_title", "القرآن الكريم", "The Quran");
+        p("quran_note", "نص القرآن كامل ويعمل بدون إنترنت، قراءة فقط بدون صوت.", "The full Quran text, offline. Reading only, no audio.");
+        p("quran_riwaya", "الرواية", "Narration");
+        p("quran_loading", "جارٍ تحميل النص…", "Loading the text…");
+        p("quran_failed", "تعذر تحميل النص. أعد فتح الشاشة.", "Could not load the text. Reopen this screen.");
+        p("quran_ayat", "آيات", "verses");
+        p("quran_surah", "سورة", "Surah");
+        p("quran_page", "صفحة", "Page");
+        p("quran_prev", "السابق", "Previous");
+        p("quran_next", "التالي", "Next");
+        p("quran_resume", "متابعة القراءة", "Continue reading");
+    }
+
+    static void init(Context c) { cur = Store.s(c, "lang", "ar"); }
+    static boolean ar() { return "ar".equals(cur); }
+
+    static Locale locale() { return new Locale(cur); }
+
+    static Context wrap(Context b) {
+        init(b);
+        Locale l = locale();
+        try {
+            Locale.setDefault(l);
+            Configuration cf = new Configuration(b.getResources().getConfiguration());
+            cf.setLocale(l);
+            cf.setLayoutDirection(l);
+            return b.createConfigurationContext(cf);
+        } catch (Exception e) {
+            return b;
+        }
+    }
+
+    static String t(String k) {
+        String[] v = M.get(k);
+        if (v == null) return k;
+        return ar() ? v[0] : v[1];
+    }
+
+    static String dig(String s) {
+        if (!ar()) return s;
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch >= '0' && ch <= '9') b.append((char) ('\u0660' + (ch - '0'))); else b.append(ch);
+        }
+        return b.toString();
+    }
+    static String num(long n) { return dig(String.valueOf(n)); }
+}

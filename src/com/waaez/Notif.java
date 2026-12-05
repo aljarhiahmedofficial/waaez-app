@@ -1,0 +1,160 @@
+package com.waaez;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioAttributes;
+import android.net.Uri;
+import android.os.Build;
+
+final class Notif {
+    static final String CH_ADHAN = "adhan_silent", CH_REM = "reminder", CH_PRE = "pre_reminder";
+    /**
+     * A channel stores its sound as android.resource://<pkg>/<numeric id>, and those numeric ids move
+     * whenever bundled files are added or removed. A channel created by an older build can therefore end
+     * up playing a different file after an update, and its sound cannot be changed afterwards. Every
+     * sound-bearing channel id carries this version so a new build gets a fresh channel.
+     */
+    static final String CH_VER = "v7";
+    /** The bundled pre-prayer reminder recording (res/raw/pre_reminder.wav). */
+    static final String PRE_RAW = "pre_reminder";
+    /** The bundled birds-at-dawn recording played at sunrise (res/raw/sunrise_birds.m4a). */
+    static final String SUN_RAW = "sunrise_birds";
+
+    static int rawId(Context c, String name) {
+        try { return c.getResources().getIdentifier(name, "raw", c.getPackageName()); } catch (Throwable e) { return 0; }
+    }
+
+    static String salawatChannel(Context c) { return (rawId(c, "salawat_sound") != 0 ? "salawat_s_" : "salawat_n_") + CH_VER; }
+
+    static void ensureChannels(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            NotificationChannel a = new NotificationChannel(CH_ADHAN, Lang.t("ch_adhan"), NotificationManager.IMPORTANCE_HIGH);
+            a.setSound(null, null);
+            a.enableVibration(false);
+            nm.createNotificationChannel(a);
+            NotificationChannel r = new NotificationChannel(CH_REM, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
+            nm.createNotificationChannel(r);
+            // the pre-prayer reminder carries its own sound from the player, so the channel stays silent
+            NotificationChannel pre = new NotificationChannel(CH_PRE, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
+            pre.setSound(null, null);
+            nm.createNotificationChannel(pre);
+            NotificationChannel s = new NotificationChannel(salawatChannel(c), Lang.t("ch_sal"), NotificationManager.IMPORTANCE_DEFAULT);
+            int raw = rawId(c, "salawat_sound");
+            if (raw != 0) {
+                s.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw),
+                    new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+            } else {
+                s.setSound(null, null);
+            }
+            nm.createNotificationChannel(s);
+            // drop sound-bearing channels left behind by earlier builds
+            for (NotificationChannel old : nm.getNotificationChannels()) {
+                String oid = old.getId();
+                boolean ours = oid.startsWith("salawat_") || oid.startsWith("pre_fb_") || oid.startsWith("adhan_fb_")
+                    || oid.startsWith("sunrise_") || oid.startsWith("iqama_");
+                if (ours && !oid.endsWith("_" + CH_VER)) {
+                    try { nm.deleteNotificationChannel(oid); } catch (Throwable e2) { }
+                }
+            }
+        } catch (Throwable e) { }
+    }
+
+    /** Per-muezzin channel that plays the adhan itself (fallback when the foreground player cannot start). */
+    static String fallbackChannel(Context c, String muez) {
+        int raw = Muezzins.rawId(c, muez);
+        java.io.File f = raw == 0 ? Muezzins.file(c, muez) : null;
+        boolean hasFile = f != null && f.exists();
+        String id = "adhan_fb_" + muez + (raw != 0 ? "_s" : (hasFile ? "_f" : "_n")) + "_" + CH_VER;
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                NotificationChannel ch = new NotificationChannel(id, Lang.t("ch_adhan"), NotificationManager.IMPORTANCE_HIGH);
+                AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
+                if (raw != 0) {
+                    ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw), aa);
+                } else if (hasFile) {
+                    try { ch.setSound(Uri.fromFile(f), aa); } catch (Throwable e2) { ch.setSound(null, null); }
+                } else {
+                    ch.setSound(null, null);
+                }
+                nm.createNotificationChannel(ch);
+            } catch (Throwable e) { }
+        }
+        return id;
+    }
+
+    /** Channel that plays the pre-prayer reminder clip itself (used when the player cannot start). */
+    static String preChannel(Context c) {
+        String id = "pre_fb_s_" + CH_VER;
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                NotificationChannel ch = new NotificationChannel(id, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
+                AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
+                int raw = rawId(c, PRE_RAW);
+                if (raw != 0) ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw), aa);
+                else ch.setSound(null, null);
+                nm.createNotificationChannel(ch);
+            } catch (Throwable e) { }
+        }
+        return id;
+    }
+
+    /** Channel that plays the bundled iqama recording itself (used when the player cannot start). */
+    static String iqamaChannel(Context c) {
+        String id = "iqama_fb_s_" + CH_VER;
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                NotificationChannel ch = new NotificationChannel(id, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
+                AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
+                int raw = rawId(c, "iqama_sound");
+                if (raw != 0) ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw), aa);
+                else ch.setSound(null, null);
+                nm.createNotificationChannel(ch);
+            } catch (Throwable e) { }
+        }
+        return id;
+    }
+
+    /** Channel that plays the sunrise birds recording itself (used when the player cannot start). */
+    static String sunChannel(Context c) {
+        String id = "sunrise_fb_s_" + CH_VER;
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                NotificationChannel ch = new NotificationChannel(id, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
+                AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
+                int raw = rawId(c, SUN_RAW);
+                if (raw != 0) ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw), aa);
+                else ch.setSound(null, null);
+                nm.createNotificationChannel(ch);
+            } catch (Throwable e) { }
+        }
+        return id;
+    }
+
+    static PendingIntent open(Context c) {
+        int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        return PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), f);
+    }
+
+    static Notification.Builder builder(Context c, String channel) {
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, channel) : new Notification.Builder(c);
+        b.setSmallIcon(R.drawable.ic_stat).setContentIntent(open(c)).setAutoCancel(true);
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH);
+        return b;
+    }
+
+    static void show(Context c, int id, Notification n) {
+        try {
+            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(id, n);
+        } catch (Throwable e) { }
+    }
+}
