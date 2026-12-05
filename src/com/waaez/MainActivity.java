@@ -27,7 +27,8 @@ public class MainActivity extends BaseActivity {
         }
         build();
         try { Notif.ensureChannels(this); } catch (Throwable e) { }
-        try { Scheduler.scheduleAll(this); Scheduler.scheduleSalawat(this); Scheduler.scheduleAllAdhkar(this); Scheduler.scheduleMawaiz(this); } catch (Throwable e) { }
+        try { Scheduler.scheduleEverything(this); } catch (Throwable e) { }
+        try { Update.autoCheck(this); } catch (Throwable e) { }
     }
 
     private View tile(String label, Class<?> target, int w) {
@@ -56,6 +57,7 @@ public class MainActivity extends BaseActivity {
     private void build() {
         LinearLayout col = page(true);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
+        hint(col);
         col.addView(new Views.Ornament(this), U.lpm(this, U.dp(this, 200), U.WRAP, 0, 6, 0, 0));
         TextView word = U.tv(this, Lang.t("app"), 88, U.GOLD, U.amiriBold(this));
         word.setGravity(Gravity.CENTER);
@@ -101,6 +103,19 @@ public class MainActivity extends BaseActivity {
         st.setPadding(U.dp(this, 20), U.dp(this, 13), U.dp(this, 20), U.dp(this, 13));
         st.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         col.addView(st, U.lpm(this, U.MATCH, U.WRAP, 6, 14, 6, 0));
+    }
+
+    /** Shown only while something actually stops the reminders from firing with the app closed. */
+    private void hint(LinearLayout col) {
+        try {
+            if (!Reliability.anyProblem(this)) return;
+            TextView t = U.tv(this, Lang.t("hint_rem"), 13, U.GOLD, U.plexMed(this));
+            t.setGravity(Gravity.CENTER);
+            t.setBackground(U.shape(this, 0x2AD4AF67, 14, 0x66D4AF67, 1));
+            t.setPadding(U.dp(this, 14), U.dp(this, 10), U.dp(this, 14), U.dp(this, 10));
+            t.setOnClickListener(v -> startActivity(new Intent(this, ReliabilityActivity.class)));
+            col.addView(t, U.lpm(this, U.MATCH, U.WRAP, 4, 4, 4, 10));
+        } catch (Throwable e) { }
     }
 
     private void update() {

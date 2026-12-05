@@ -9,34 +9,57 @@ import android.os.Build;
 import java.util.Calendar;
 import java.util.List;
 
-/** Schedules prayer alarms (2 days rolling window), salawat reminders and adhkar set times. */
+/**
+ * Every timed reminder goes through an exact alarm: AlarmManager.setExactAndAllowWhileIdle, the only
+ * scheduling API that still fires in Doze and while the app is closed.
+ *
+ * Why not the alternatives: WorkManager's shortest repeating interval is 15 minutes and it runs inside
+ * a deferred window, so it cannot deliver a 2-minute salawat reminder or an adhan at a fixed second. A
+ * permanent foreground service would keep a notification on screen all day and drain the battery for
+ * something needed a few times a day. So the chain is: exact alarm -> receiver posts the notification ->
+ * receiver schedules the next exact alarm, with the boot receiver rebuilding everything after a reboot
+ * or an app update, and a 6-hour watchdog that re-registers the chain if a vendor ROM dropped one.
+ */
 final class Scheduler {
     static final long IQAMA_MS = 10 * 60000L;
+    /** Re-registers every reminder this often in case a vendor ROM dropped an alarm. */
+    static final long WATCHDOG_MS = 6 * 3600 * 1000L;
+    static final int PREP_TIMEOUT_MS = 20000;
+
+    private static int flags() {
+        return PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+    }
+
+    /** True when the system will honour an exact alarm (automatic on 13+, a user grant on 12). */
+    static boolean canExact(Context c) {
+        if (Build.VERSION.SDK_INT < 31) return true;
+        try {
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            return am == null || am.canScheduleExactAlarms();
+        } catch (Throwable e) { return true; }
+    }
+
+    /** Exact when allowed; otherwise the closest wake-up the system will still accept. */
+    private static void set(Context c, AlarmManager am, long at, PendingIntent p) {
+        try {
+            if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+            else am.setExact(AlarmManager.RTC_WAKEUP, at, p);
+        } catch (SecurityException e) {
+            try {
+                if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+                else am.set(AlarmManager.RTC_WAKEUP, at, p);
+            } catch (Throwable e2) { }
+        } catch (Throwable e) {
+            try { am.set(AlarmManager.RTC_WAKEUP, at, p); } catch (Throwable e2) { }
+        }
+    }
 
     private static PendingIntent pi(Context c, int type, int idx, int day) {
         Intent in = new Intent(c, AlarmReceiver.class);
         in.setAction("com.waaez.PRAYER");
         in.putExtra("type", type);
         in.putExtra("idx", idx);
-        int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        return PendingIntent.getBroadcast(c, type * 1000 + day * 10 + idx + 1, in, f);
-    }
-
-    private static void set(Context c, AlarmManager am, long at, PendingIntent p) {
-        try {
-            if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-            } else if (Build.VERSION.SDK_INT >= 23) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-            } else {
-                am.setExact(AlarmManager.RTC_WAKEUP, at, p);
-            }
-        } catch (SecurityException e) {
-            try {
-                if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-                else am.set(AlarmManager.RTC_WAKEUP, at, p);
-            } catch (Throwable e2) { }
-        }
+        return PendingIntent.getBroadcast(c, type * 1000 + day * 10 + idx + 1, in, flags());
     }
 
     static void scheduleAll(Context c) {
@@ -63,21 +86,57 @@ final class Scheduler {
     private static PendingIntent salPi(Context c) {
         Intent in = new Intent(c, SalawatReceiver.class);
         in.setAction("com.waaez.SALAWAT");
-        int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        return PendingIntent.getBroadcast(c, 9000, in, f);
+        return PendingIntent.getBroadcast(c, 9000, in, flags());
     }
 
     static void scheduleSalawat(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent p = salPi(c);
-        am.cancel(p);
+        try { am.cancel(p); } catch (Throwable e) { }
         if (!Store.b(c, "sal_on", false)) return;
-        long at = System.currentTimeMillis() + Store.i(c, "sal_min", 60) * 60000L;
-        try {
-            if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-            else am.set(AlarmManager.RTC_WAKEUP, at, p);
-        } catch (Throwable e) { }
+        int min = Store.i(c, "sal_min", 60);
+        if (min < 2) min = 2;
+        long at = System.currentTimeMillis() + min * 60000L;
+        set(c, am, at, p);
+        Store.putL(c, "sal_next", at);
+    }
+
+    /** One test notification a minute from now, so the user can close the app and see it arrive. */
+    static void testReminder(Context c, int seconds) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent in = new Intent(c, SalawatReceiver.class);
+        in.setAction("com.waaez.TEST");
+        PendingIntent p = PendingIntent.getBroadcast(c, 16000, in, flags());
+        try { am.cancel(p); } catch (Throwable e) { }
+        set(c, am, System.currentTimeMillis() + seconds * 1000L, p);
+    }
+
+    private static PendingIntent watchdogPi(Context c) {
+        Intent in = new Intent(c, BootReceiver.class);
+        in.setAction("com.waaez.WATCHDOG");
+        return PendingIntent.getBroadcast(c, 15000, in, flags());
+    }
+
+    static void scheduleWatchdog(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent p = watchdogPi(c);
+        try { am.cancel(p); } catch (Throwable e) { }
+        set(c, am, System.currentTimeMillis() + WATCHDOG_MS, p);
+    }
+
+    /** Everything, in the order a boot, an update or the watchdog needs it. */
+    static void scheduleEverything(Context c) {
+        Lang.init(c);
+        try { Notif.ensureChannels(c); } catch (Throwable e) { }
+        try { scheduleAll(c); } catch (Throwable e) { }
+        try { scheduleSalawat(c); } catch (Throwable e) { }
+        try { scheduleAllAdhkar(c); } catch (Throwable e) { }
+        try { scheduleMawaiz(c); } catch (Throwable e) { }
+        try { scheduleWatchdog(c); } catch (Throwable e) { }
+        Store.putL(c, "sched_at", System.currentTimeMillis());
     }
 
     // ---- adhkar sets ----
@@ -86,8 +145,7 @@ final class Scheduler {
         Intent in = new Intent(c, AdhkarReceiver.class);
         in.setAction("com.waaez.ADHKAR");
         in.putExtra("cat", catId);
-        int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        return PendingIntent.getBroadcast(c, 12000 + Math.abs(catId.hashCode() % 4000), in, f);
+        return PendingIntent.getBroadcast(c, 12000 + Math.abs(catId.hashCode() % 4000), in, flags());
     }
 
     /** Next run of one set, in epoch millis. mode 0 = fixed clock time, 1..6 = prayer index + 1. */
@@ -139,8 +197,7 @@ final class Scheduler {
     private static PendingIntent mawaizPi(Context c) {
         Intent in = new Intent(c, MawaizReceiver.class);
         in.setAction("com.waaez.MAWAIZ");
-        int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        return PendingIntent.getBroadcast(c, 14000, in, f);
+        return PendingIntent.getBroadcast(c, 14000, in, flags());
     }
 
     static void scheduleMawaiz(Context c) {

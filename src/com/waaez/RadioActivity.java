@@ -137,7 +137,8 @@ public class RadioActivity extends BaseActivity {
     private void startStation(Radio.St s) {
         Store.put(this, "rd_last", s.id);
         Intent i = new Intent(this, RadioService.class).setAction(RadioService.ACT_PLAY)
-            .putExtra("id", s.id).putExtra("name", s.name()).putExtra("url", s.stream(this));
+            .putExtra("id", s.id).putExtra("name", s.name())
+            .putExtra("url", s.stream(this)).putExtra("alt", s.alt);
         try {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
         } catch (Throwable e) { toast(Lang.t("rd_error")); }

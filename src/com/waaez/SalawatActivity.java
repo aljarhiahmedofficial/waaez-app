@@ -1,6 +1,7 @@
 package com.waaez;
 
 import android.Manifest;
+import android.content.Intent;
 import android.app.AlertDialog;
 import android.os.Build;
 import android.os.Bundle;
@@ -73,6 +74,10 @@ public class SalawatActivity extends BaseActivity {
                 }).show();
         });
         col.addView(r);
+
+        LinearLayout rel = U.row(this, Lang.t("rel_title"), null);
+        rel.setOnClickListener(v -> startActivity(new Intent(this, ReliabilityActivity.class)));
+        col.addView(rel);
 
         TextView note = U.tv(this, Lang.t("sal_note"), 12, U.GRAY, U.plex(this));
         note.setLineSpacing(0, 1.25f);

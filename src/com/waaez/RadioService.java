@@ -33,7 +33,13 @@ public class RadioService extends Service {
 
     private MediaPlayer mp;
     private AudioManager am;
+    private String altUrl = "";
+    private boolean triedAlt;
     private final Handler h = new Handler(Looper.getMainLooper());
+    /** A stream that never answers must not leave the screen on "buffering" for ever. */
+    private final Runnable prepTimeout = new Runnable() {
+        @Override public void run() { if (BUFFERING.equals(state)) fail(); }
+    };
     private final Runnable sleepStop = new Runnable() {
         @Override public void run() { sleepAt = 0; stopAll(); }
     };
@@ -62,6 +68,8 @@ public class RadioService extends Service {
         }
         curId = in.getStringExtra("id") == null ? "" : in.getStringExtra("id");
         curName = in.getStringExtra("name") == null ? "" : in.getStringExtra("name");
+        altUrl = in.getStringExtra("alt") == null ? "" : in.getStringExtra("alt");
+        triedAlt = false;
         String url = in.getStringExtra("url");
         start(url);
         return START_NOT_STICKY;
@@ -84,14 +92,17 @@ public class RadioService extends Service {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             mp.setDataSource(url);
             mp.setOnPreparedListener(m -> {
+                h.removeCallbacks(prepTimeout);
                 state = PLAYING;
                 try { m.start(); } catch (Throwable e) { fail(); return; }
                 try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(NID, notif()); } catch (Throwable e) { }
                 notifyState();
             });
-            mp.setOnErrorListener((m, w, e) -> { fail(); return true; });
+            mp.setOnErrorListener((m, w, e) -> { h.removeCallbacks(prepTimeout); fail(); return true; });
             mp.setOnCompletionListener(m -> stopAll());
             mp.prepareAsync();
+            h.removeCallbacks(prepTimeout);
+            h.postDelayed(prepTimeout, 20000);
         } catch (Throwable e) {
             fail();
         }
@@ -142,6 +153,15 @@ public class RadioService extends Service {
     }
 
     private void fail() {
+        h.removeCallbacks(prepTimeout);
+        // one retry on the station's fallback URL before giving up
+        if (!triedAlt && altUrl.length() > 0) {
+            triedAlt = true;
+            String next = altUrl;
+            altUrl = "";
+            start(next);
+            return;
+        }
         release();
         state = ERROR;
         try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(NID, notif()); } catch (Throwable e) { }
@@ -152,6 +172,7 @@ public class RadioService extends Service {
 
     private void stopAll() {
         h.removeCallbacks(sleepStop);
+        h.removeCallbacks(prepTimeout);
         sleepAt = 0;
         release();
         state = IDLE;

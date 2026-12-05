@@ -221,3 +221,39 @@ guards the "asset:" pseudo-URL in download().
 Settings: only morning / evening / h28 (Adhkar.isScheduledSet); stale adh_on_ flags cleared,
 their alarms cancelled, Scheduler + AdhkarReceiver refuse other ids.
 AdhkarListActivity: listen button hidden when a set has no audio (no «غير متوفر» toast).
+
+== v12 ==
+Version: versionCode 12 / versionName 12.0. Same package com.waaez, same keystore (~/adhan/keys/adhan-release.jks, alias adhan).
+Bug: the salawat reminder only fired while the app was open.
+Cause: Scheduler.scheduleSalawat used AlarmManager.setAndAllowWhileIdle (inexact). Outside the app an inexact
+alarm is deferred by Doze and by the app-standby bucket, so a 2-60 minute cadence slipped for hours. The adhan
+and pre-prayer alarms had the same shape: exact only when canScheduleExactAlarms() was already true.
+Fix: Scheduler.set() now always asks for setExactAndAllowWhileIdle (setExact on 21-22), falling back to the
+inexact call only if the system refuses. Every reminder uses it: adhan, pre-prayer, iqama, salawat, adhkar,
+mawaiz. SalawatReceiver posts the notification and schedules the next exact alarm, so the chain continues with
+the app closed. BootReceiver (BOOT_COMPLETED, MY_PACKAGE_REPLACED, TIME_SET, TIMEZONE_CHANGED) and a 6-hour
+WATCHDOG alarm rebuild the whole chain, in case a ROM dropped an alarm.
+Why not WorkManager: 15-minute minimum interval and a deferred run window, so no 2-minute salawat and no adhan
+at a fixed second. Why not a foreground service: a permanent notification and battery cost for a few events a day.
+New ReliabilityActivity: notification permission, exact alarms (ACTION_REQUEST_SCHEDULE_EXACT_ALARM on 12),
+battery-optimization exemption (ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS), the ROM autostart screen for
+Xiaomi/Oppo/Vivo/Infinix/Tecno and friends, and a one-minute test reminder so the user can close the app and
+watch the notification arrive. Home screen shows a tappable hint while any of those is missing.
+New feature: in-app update. Update.java reads
+https://api.github.com/repos/aljarhiahmedofficial/waaez-app/releases/latest, parses tag_name ("v12" -> 12),
+compares it with the running versionCode, and if newer shows an Arabic dialog with the release notes. The APK is
+downloaded from the release asset (size and, when GitHub returns one, the sha256 digest are checked) into
+filesDir/updates, then opened through ApkProvider (a small read-only ContentProvider; androidx FileProvider is
+not in this build because it carries no third-party libraries) and handed to the system installer with
+FLAG_GRANT_READ_URI_PERMISSION. Android 8+ needs "install unknown apps", so the app sends the user to
+ACTION_MANAGE_UNKNOWN_APP_SOURCES first. No network, a 403/429 rate limit, a short or damaged download and a
+missing installer all end in an Arabic message instead of a crash. Automatic check at most every 12 hours,
+always on the Settings button, "later" remembers the skipped version.
+Radio: "القرآن الكريم من القاهرة" hung in buffering. Its radiojar URL answers 302 to a plain-http node, and that
+station alone never came up on the phone. It now opens https://stream.zeno.fm/tv0x28xvyc9uv (verified: 200,
+audio/mpeg, icy-name "Egypt Quran Radio") and keeps radiojar as a fallback. Every other station was re-fetched
+today: the qurango.net host answers where its backup host errors (minshawi: backup 500, main 200) and the other
+way round (ghamdi: main 502, backup 200), so each station now carries one fallback URL and RadioService retries
+once on it. RadioService also aborts a stream that never answers after 20 s instead of sitting in "buffering"
+for ever. res/xml/network_security_config.xml permits cleartext only for the stream hosts, since those redirect
+to http nodes.

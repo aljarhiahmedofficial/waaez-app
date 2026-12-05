@@ -110,6 +110,15 @@ public class SettingsActivity extends BaseActivity {
             startActivity(Intent.createChooser(s, Lang.t("share_via")));
         });
         col.addView(r5);
+
+        col.addView(section(Lang.t("set_update")));
+        TextView ver = U.tv(this, Lang.t("set_version") + " " + Update.ownName(this), 13, U.GRAY, U.plex(this));
+        LinearLayout r6 = U.row(this, Lang.t("upd_check"), ver);
+        r6.setOnClickListener(v -> Update.check(this, true));
+        col.addView(r6);
+        LinearLayout r7 = U.row(this, Lang.t("rel_title"), null);
+        r7.setOnClickListener(v -> startActivity(new Intent(this, ReliabilityActivity.class)));
+        col.addView(r7);
         refresh();
     }
 

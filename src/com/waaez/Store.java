@@ -16,6 +16,8 @@ final class Store {
     static double d(Context c, String k, double def) {
         try { return Double.parseDouble(sp(c).getString(k, String.valueOf(def))); } catch (Exception e) { return def; }
     }
+    static long l(Context c, String k, long d) { try { return sp(c).getLong(k, d); } catch (Exception e) { return d; } }
+    static void putL(Context c, String k, long v) { sp(c).edit().putLong(k, v).apply(); }
     static void put(Context c, String k, String v) { sp(c).edit().putString(k, v).apply(); }
     static void put(Context c, String k, int v) { sp(c).edit().putInt(k, v).apply(); }
     static void put(Context c, String k, boolean v) { sp(c).edit().putBoolean(k, v).apply(); }

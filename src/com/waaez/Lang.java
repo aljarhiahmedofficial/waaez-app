@@ -254,6 +254,54 @@ final class Lang {
         p("quran_prev", "السابق", "Previous");
         p("quran_next", "التالي", "Next");
         p("quran_resume", "متابعة القراءة", "Continue reading");
+        // v12: background reminders + in-app update
+        p("ok", "حسنًا", "OK");
+        p("rel_title", "تشغيل التذكيرات في الخلفية", "Keep reminders running");
+        p("rel_note", "التذكيرات (الأذان والتذكير قبل الصلاة والصلاة على النبي) تعمل والتطبيق مغلق إذا سمح الهاتف بذلك. الحالات التالية تمنعها، وكل واحدة تُصلح بضغطة.",
+            "Reminders (adhan, pre-prayer and salawat) fire with the app closed when the phone allows it. Each item below can stop them, and each one is fixed with a tap.");
+        p("rel_notif", "إذن الإشعارات", "Notification permission");
+        p("rel_exact", "المنبهات الدقيقة (التنبيه في وقته بالضبط)", "Exact alarms (fires at the exact minute)");
+        p("rel_batt", "استثناء من تحسين البطارية", "Battery optimization exemption");
+        p("rel_on", "مفعّل", "On");
+        p("rel_off", "غير مفعّل — اضغط", "Off — tap to fix");
+        p("rel_auto", "التشغيل التلقائي", "Autostart");
+        p("rel_auto_note", "بعض شركات الهواتف (شاومي وأوبو وفيفو وإنفينكس وتيكنو) تمنع التطبيق من العمل في الخلفية إلا إذا فعّلت له «التشغيل التلقائي». اضغط لفتح الشاشة وفعّل التطبيق.",
+            "Some phone makers (Xiaomi, Oppo, Vivo, Infinix, Tecno) stop an app from running in the background unless you allow autostart. Tap to open that screen and allow it.");
+        p("rel_test", "جرّب التذكير بعد دقيقة", "Test the reminder in one minute");
+        p("rel_test_sent", "سيصل إشعار بعد دقيقة. أغلق التطبيق الآن وانتظره.",
+            "A notification will arrive in one minute. Close the app now and wait for it.");
+        p("rel_test_note", "لو وصل الإشعار والتطبيق مغلق فالتذكيرات تعمل كما يجب.",
+            "If the notification arrives while the app is closed, the reminders are working.");
+        p("rel_test_ok_title", "التذكير يعمل", "The reminder works");
+        p("rel_test_ok_body", "وصل هذا الإشعار والتطبيق مغلق، فالتذكيرات تعمل في الخلفية.",
+            "This notification arrived while the app was closed, so background reminders work.");
+        p("rel_force_note", "ملاحظة: إذا أوقفت التطبيق بالقوة من إعدادات الهاتف («إيقاف») فلن تعمل التذكيرات حتى تفتحه مرة أخرى.",
+            "Note: if you force-stop the app from the phone settings, reminders stay off until you open it again.");
+        p("hint_rem", "التذكيرات قد لا تعمل والتطبيق مغلق — اضغط للإصلاح",
+            "Reminders may not fire with the app closed — tap to fix");
+        p("upd_title", "تحديث التطبيق", "App update");
+        p("upd_check", "التحقق من التحديثات", "Check for updates");
+        p("upd_none", "أنت على أحدث إصدار", "You are on the latest version");
+        p("upd_new", "يتوفر إصدار جديد:", "A new version is available:");
+        p("upd_now", "تحديث الآن", "Update now");
+        p("upd_later", "لاحقًا", "Later");
+        p("upd_downloading", "جارٍ تنزيل التحديث…", "Downloading the update…");
+        p("upd_failed", "تعذر تنزيل التحديث. تحقق من الاتصال وحاول مرة أخرى.",
+            "The update could not be downloaded. Check the connection and try again.");
+        p("upd_retry", "حاول مرة أخرى", "Try again");
+        p("upd_no_net", "لا يوجد اتصال بالإنترنت، أو تعذر الوصول إلى خدمة التحديث.",
+            "No internet connection, or the update service could not be reached.");
+        p("upd_busy", "خدمة التحديثات مشغولة الآن. حاول بعد قليل.",
+            "The update service is busy right now. Try again in a little while.");
+        p("upd_bad_file", "ملف التحديث تلف أثناء التنزيل، أعد المحاولة.",
+            "The update file was damaged in the download. Please try again.");
+        p("upd_unknown_title", "السماح بالتثبيت", "Allow the install");
+        p("upd_unknown_msg", "لكي يثبّت التطبيق التحديث، اسمح له بـ«تثبيت تطبيقات غير معروفة» من الإعدادات، ثم اضغط «تحديث الآن» مرة أخرى.",
+            "To install the update, allow \"install unknown apps\" for this app in the settings, then tap Update now again.");
+        p("upd_open_settings", "فتح الإعدادات", "Open settings");
+        p("upd_install_failed", "تعذر فتح مثبّت النظام.", "Could not open the system installer.");
+        p("set_update", "التحديث والتذكيرات", "Update & reminders");
+        p("set_version", "الإصدار", "Version");
     }
 
     static void init(Context c) { cur = Store.s(c, "lang", "ar"); }

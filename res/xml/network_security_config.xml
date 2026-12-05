@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The radio streams redirect to plain-http nodes (radiojar hands out http://nXX.radiojar.com/... and
+  Zeno hands out https://stream-XXX.surfernetwork.com/...). Cleartext stays off everywhere except the
+  stream hosts listed here, so a redirect is not blocked by the platform's cleartext policy.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">radiojar.com</domain>
+        <domain includeSubdomains="true">qurango.net</domain>
+        <domain includeSubdomains="true">zeno.fm</domain>
+        <domain includeSubdomains="true">surfernetwork.com</domain>
+    </domain-config>
+</network-security-config>

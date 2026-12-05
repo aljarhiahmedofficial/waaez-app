@@ -4,11 +4,12 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+/**
+ * Rebuilds every alarm after a reboot, an app update, a clock or timezone change, and every six hours
+ * (com.waaez.WATCHDOG) in case a vendor ROM silently dropped the chain.
+ */
 public class BootReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent in) {
-        try { Scheduler.scheduleAll(c); } catch (Throwable e) { }
-        try { Scheduler.scheduleSalawat(c); } catch (Throwable e) { }
-        try { Scheduler.scheduleAllAdhkar(c); } catch (Throwable e) { }
-        try { Scheduler.scheduleMawaiz(c); } catch (Throwable e) { }
+        try { Scheduler.scheduleEverything(c); } catch (Throwable e) { }
     }
 }
