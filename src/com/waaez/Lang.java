@@ -109,7 +109,8 @@ final class Lang {
         p("rd_high", "عالية", "High");
         p("rd_low", "موفرة للبيانات", "Data saving");
         p("rd_none", "لا شيء", "None");
-        p("rd_settings_note", "المحطات تُبث عبر الإنترنت، فتحتاج اتصالًا. التشغيل يستمر بعد إغلاق التطبيق، ويمكن إيقافه من الإشعار.", "Stations stream over the internet, so a connection is needed. Playback continues after the app closes and can be stopped from the notification.");
+        p("rd_settings_note", "المحطات تُبث عبر الإنترنت، فتحتاج اتصالًا. التشغيل يستمر وأنت خارج الشاشة، ويمكنك الإيقاف المؤقت أو الإيقاف النهائي من الإشعار أو من هذه الشاشة. وإذا أغلقت التطبيق من قائمة التطبيقات يتوقف التشغيل.",
+            "Stations stream over the internet, so a connection is needed. Playback keeps going while you are outside this screen, and can be paused or stopped from the notification or from this screen. Closing the app from the recent-apps list stops it.");
         p("pre_after", "بعد", "in");
         p("mw_title", "المواعظ", "Exhortations");
         p("mw_note", "مواعظ مختارة محفوظة داخل التطبيق تعمل بدون إنترنت، وتذكير دوري بموعظة، وبحث في الخطب والدروس على الإنترنت.",
@@ -302,6 +303,11 @@ final class Lang {
         p("upd_install_failed", "تعذر فتح مثبّت النظام.", "Could not open the system installer.");
         p("set_update", "التحديث والتذكيرات", "Update & reminders");
         p("set_version", "الإصدار", "Version");
+        // v13: media notification with pause / stop for long playback
+        p("ch_media", "التشغيل الصوتي", "Audio playback");
+        p("pause", "إيقاف مؤقت", "Pause");
+        p("resume", "متابعة", "Resume");
+        p("paused", "متوقف مؤقتًا", "Paused");
     }
 
     static void init(Context c) { cur = Store.s(c, "lang", "ar"); }

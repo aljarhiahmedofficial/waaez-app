@@ -18,7 +18,7 @@ import android.widget.TextView;
 /** الراديو: the station list, the player card, the sleep timer and the favourites. */
 public class RadioActivity extends BaseActivity {
     private LinearLayout list;
-    private TextView stateTx, nameTx, sleepVal, netMsg;
+    private TextView stateTx, nameTx, sleepVal, netMsg, pauseBtn;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final BroadcastReceiver rx = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { refresh(); }
@@ -56,6 +56,16 @@ public class RadioActivity extends BaseActivity {
 
         LinearLayout btns = new LinearLayout(this);
         btns.setOrientation(LinearLayout.HORIZONTAL);
+        pauseBtn = U.tv(this, Lang.t("pause"), 17, U.GOLD, U.plexBold(this));
+        pauseBtn.setGravity(Gravity.CENTER);
+        pauseBtn.setBackground(U.shape(this, 0x00000000, 22, 0x88D4AF67, 1));
+        pauseBtn.setPadding(0, U.dp(this, 12), 0, U.dp(this, 12));
+        pauseBtn.setVisibility(android.view.View.GONE);
+        pauseBtn.setOnClickListener(v -> toggleRadio());
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, U.WRAP, 1f);
+        plp.rightMargin = U.dp(this, 10);
+        btns.addView(pauseBtn, plp);
+
         TextView stop = U.tv(this, Lang.t("rd_stop"), 17, 0xFF090B10, U.plexBold(this));
         stop.setGravity(Gravity.CENTER);
         stop.setBackground(U.shape(this, U.GOLD, 22, 0, 0));
@@ -152,6 +162,13 @@ public class RadioActivity extends BaseActivity {
         h.postDelayed(this::refresh, 400);
     }
 
+    private void toggleRadio() {
+        try {
+            startService(new Intent(this, RadioService.class).setAction(RadioService.ACT_TOGGLE));
+        } catch (Throwable e) { }
+        h.postDelayed(this::refresh, 300);
+    }
+
     private boolean online() {
         try {
             ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -175,13 +192,22 @@ public class RadioActivity extends BaseActivity {
 
         String st = RadioService.state;
         boolean playing = RadioService.PLAYING.equals(st) || RadioService.BUFFERING.equals(st);
-        nameTx.setText(playing ? RadioService.curName : Lang.t("rd_none_playing"));
+        boolean paused = RadioService.PAUSED.equals(st);
+        boolean active = playing || paused;
+        nameTx.setText(active ? RadioService.curName : Lang.t("rd_none_playing"));
+        if (pauseBtn != null) {
+            pauseBtn.setVisibility(active ? android.view.View.VISIBLE : android.view.View.GONE);
+            pauseBtn.setText(Lang.t(paused ? "resume" : "pause"));
+        }
         if (RadioService.ERROR.equals(st)) {
             stateTx.setText(Lang.t("rd_error"));
             stateTx.setTextColor(0xFFE8A0A0);
         } else if (RadioService.BUFFERING.equals(st)) {
             stateTx.setText(Lang.t("rd_buffering"));
             stateTx.setTextColor(U.MINT);
+        } else if (paused) {
+            stateTx.setText(Lang.t("paused"));
+            stateTx.setTextColor(U.GOLD);
         } else if (RadioService.PLAYING.equals(st)) {
             stateTx.setText(Lang.t("rd_now"));
             stateTx.setTextColor(U.MINT);
@@ -195,7 +221,7 @@ public class RadioActivity extends BaseActivity {
 
         list.removeAllViews();
         for (Radio.St s : Radio.ordered(this)) {
-            boolean cur = s.id.equals(RadioService.curId) && playing;
+            boolean cur = s.id.equals(RadioService.curId) && active;
             LinearLayout r = new LinearLayout(this);
             r.setOrientation(LinearLayout.HORIZONTAL);
             r.setGravity(Gravity.CENTER_VERTICAL);

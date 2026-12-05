@@ -1,7 +1,6 @@
 package com.waaez;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
@@ -11,27 +10,33 @@ import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
+import android.media.session.MediaSession;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 
-/** Streams one radio station in the background, with a notification that can stop it. */
+/**
+ * Streams one radio station in the background, with a media notification that carries pause/resume and
+ * stop. The notification is removed when playback stops, fails or the app is swiped away.
+ */
 public class RadioService extends Service {
     static final String ACT_PLAY = "com.waaez.RADIO_PLAY";
     static final String ACT_STOP = "com.waaez.RADIO_STOP";
     static final String ACT_SLEEP = "com.waaez.RADIO_SLEEP";
+    static final String ACT_TOGGLE = "com.waaez.RADIO_TOGGLE";
     /** Broadcast the screen listens to for state changes. */
     static final String EV = "com.waaez.RADIO_STATE";
 
-    static final int NID = 78;
-    static final String CH = "radio_player";
+    static final int NID = Media.NID_RADIO;
 
-    static final String IDLE = "idle", BUFFERING = "buffering", PLAYING = "playing", ERROR = "error";
+    static final String IDLE = "idle", BUFFERING = "buffering", PLAYING = "playing",
+        PAUSED = "paused", ERROR = "error";
     static volatile String state = IDLE, curId = "", curName = "";
     static volatile long sleepAt = 0;
 
     private MediaPlayer mp;
+    private MediaSession session;
     private AudioManager am;
     private String altUrl = "";
     private boolean triedAlt;
@@ -51,6 +56,10 @@ public class RadioService extends Service {
         if (in == null) return START_NOT_STICKY;
         String a = in.getAction();
         if (ACT_STOP.equals(a)) { stopAll(); return START_NOT_STICKY; }
+        if (ACT_TOGGLE.equals(a)) {
+            if (PLAYING.equals(state)) pause(); else resume();
+            return START_NOT_STICKY;
+        }
         if (ACT_SLEEP.equals(a)) {
             int min = in.getIntExtra("min", 0);
             h.removeCallbacks(sleepStop);
@@ -60,9 +69,7 @@ public class RadioService extends Service {
             } else {
                 sleepAt = 0;
             }
-            if (PLAYING.equals(state) || BUFFERING.equals(state)) {
-                try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(NID, notif()); } catch (Throwable e) { }
-            }
+            if (PLAYING.equals(state) || PAUSED.equals(state) || BUFFERING.equals(state)) refresh();
             notifyState();
             return START_NOT_STICKY;
         }
@@ -75,8 +82,36 @@ public class RadioService extends Service {
         return START_NOT_STICKY;
     }
 
+    private int pflags() {
+        return PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+    }
+
+    private PendingIntent openPi() {
+        return PendingIntent.getActivity(this, 7, new Intent(this, RadioActivity.class), pflags());
+    }
+
+    private PendingIntent togglePi() {
+        return PendingIntent.getService(this, 6,
+            new Intent(this, RadioService.class).setAction(ACT_TOGGLE), pflags());
+    }
+
+    private PendingIntent stopPi() {
+        return PendingIntent.getService(this, 8,
+            new Intent(this, RadioService.class).setAction(ACT_STOP), pflags());
+    }
+
     private void start(String url) {
         state = BUFFERING;
+        if (session == null) {
+            session = Media.session(this, "waaez-radio");
+            try {
+                session.setCallback(new MediaSession.Callback() {
+                    @Override public void onPlay() { resume(); }
+                    @Override public void onPause() { pause(); }
+                    @Override public void onStop() { stopAll(); }
+                });
+            } catch (Throwable e) { }
+        }
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(NID, notif(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             else startForeground(NID, notif());
@@ -95,8 +130,7 @@ public class RadioService extends Service {
                 h.removeCallbacks(prepTimeout);
                 state = PLAYING;
                 try { m.start(); } catch (Throwable e) { fail(); return; }
-                try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(NID, notif()); } catch (Throwable e) { }
-                notifyState();
+                refresh();
             });
             mp.setOnErrorListener((m, w, e) -> { h.removeCallbacks(prepTimeout); fail(); return true; });
             mp.setOnCompletionListener(m -> stopAll());
@@ -120,31 +154,37 @@ public class RadioService extends Service {
         am = null;
     }
 
-    private Notification notif() {
-        ensureChannel();
-        int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        PendingIntent stopI = PendingIntent.getService(this, 8,
-            new Intent(this, RadioService.class).setAction(ACT_STOP), f);
-        PendingIntent open = PendingIntent.getActivity(this, 7,
-            new Intent(this, RadioActivity.class), f);
-        String text = ERROR.equals(state) ? Lang.t("rd_error")
-            : (BUFFERING.equals(state) ? Lang.t("rd_buffering") : Lang.t("rd_now"));
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
-        b.setSmallIcon(R.drawable.ic_stat).setContentTitle(curName).setContentText(text)
-            .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
-            .addAction(0, Lang.t("rd_stop"), stopI);
-        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_LOW);
-        return b.build();
+    void pause() {
+        try { if (mp != null && mp.isPlaying()) mp.pause(); } catch (Throwable e) { }
+        if (PLAYING.equals(state) || BUFFERING.equals(state)) state = PAUSED;
+        refresh();
+        notifyState();
     }
 
-    private void ensureChannel() {
-        if (Build.VERSION.SDK_INT < 26) return;
+    void resume() {
         try {
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            NotificationChannel ch = new NotificationChannel(CH, Lang.t("rd_title"), NotificationManager.IMPORTANCE_LOW);
-            ch.setSound(null, null);
-            ch.enableVibration(false);
-            nm.createNotificationChannel(ch);
+            if (mp != null && !mp.isPlaying()) {
+                requestFocus();
+                mp.start();
+                state = PLAYING;
+                refresh();
+                notifyState();
+            }
+        } catch (Throwable e) { }
+    }
+
+    private Notification notif() {
+        boolean playing = PLAYING.equals(state) || BUFFERING.equals(state);
+        String text = ERROR.equals(state) ? Lang.t("rd_error")
+            : (BUFFERING.equals(state) ? Lang.t("rd_buffering")
+            : (PAUSED.equals(state) ? Lang.t("paused") : Lang.t("rd_now")));
+        return Media.build(this, session, curName, text, playing, openPi(), togglePi(), stopPi());
+    }
+
+    private void refresh() {
+        Media.state(session, PLAYING.equals(state), BUFFERING.equals(state));
+        try {
+            ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(NID, notif());
         } catch (Throwable e) { }
     }
 
@@ -164,9 +204,11 @@ public class RadioService extends Service {
         }
         release();
         state = ERROR;
-        try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(NID, notif()); } catch (Throwable e) { }
+        try {
+            ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(NID, notif());
+        } catch (Throwable e) { }
         notifyState();
-        try { stopForeground(true); } catch (Throwable e) { }
+        clearUi();
         stopSelf();
     }
 
@@ -179,8 +221,16 @@ public class RadioService extends Service {
         curId = "";
         curName = "";
         notifyState();
-        try { stopForeground(true); } catch (Throwable e) { }
+        clearUi();
         stopSelf();
+    }
+
+    /** Drops the notification and the media session, so nothing is left in the shade. */
+    private void clearUi() {
+        Media.release(session);
+        session = null;
+        try { stopForeground(true); } catch (Throwable e) { }
+        Media.cancel(this, NID);
     }
 
     private void release() {
@@ -189,9 +239,16 @@ public class RadioService extends Service {
         mp = null;
     }
 
+    /** Swiping the app away stops the radio and clears its notification. */
+    @Override public void onTaskRemoved(Intent root) {
+        stopAll();
+        super.onTaskRemoved(root);
+    }
+
     @Override public void onDestroy() {
         h.removeCallbacksAndMessages(null);
         release();
+        clearUi();
         if (!ERROR.equals(state)) { state = IDLE; curId = ""; curName = ""; }
         super.onDestroy();
     }

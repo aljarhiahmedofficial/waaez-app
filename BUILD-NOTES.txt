@@ -257,3 +257,24 @@ way round (ghamdi: main 502, backup 200), so each station now carries one fallba
 once on it. RadioService also aborts a stream that never answers after 20 s instead of sitting in "buffering"
 for ever. res/xml/network_security_config.xml permits cleartext only for the stream hosts, since those redirect
 to http nodes.
+
+== v13 ==
+Version: versionCode 13 / versionName 13.0. Same package com.waaez, same keystore.
+Feature: stopping long audio. A shared Media helper (src/com/waaez/Media.java) builds one media
+notification for every long playback: a MediaSession plus Notification.MediaStyle with two actions,
+pause/resume and stop, and the stop action also set as the delete intent, so swiping the notification
+away stops the sound instead of leaving it running with nothing on screen.
+Adhkar audio: AdhkarListActivity used to play with its own MediaPlayer and stopped on onPause, so there
+was no way to stop it once the screen was gone. It now starts AdhkarAudioService, which owns the player,
+a MediaSession, audio focus and a wake lock, and shows the media notification. The adhkar screen shows a
+pause/resume button and a stop button that follow the service's real state over a broadcast.
+Radio: RadioService got the same treatment (pause/resume added next to stop), and the screen shows a
+pause/resume button beside the existing stop button.
+Notification ids: radio and adhkar both used id 78 before, so one replaced the other. Radio is 78,
+adhkar is 79.
+No notification is left behind: it is cancelled on stop, on completion, on error, on the 60-minute
+adhkar cap, and in onTaskRemoved, so closing the app from the recent list stops playback and clears the
+shade entry. The radio settings note now says so.
+The notification channel is "media_playing", IMPORTANCE_LOW and silent (the sound comes from the player).
+Still in-screen only: mawaiz and stories play inside their own screens with their own stop, and stop when
+you leave the screen.
