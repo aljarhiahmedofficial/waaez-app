@@ -329,3 +329,10 @@ nothing and ended silently. It now plays after the adhan finishes when "دعاء
 the short two-takbir adhan as well. It still does not play for the notification-only style.
 Channel ids moved to CH_VER v15: five raw resources were added, and the numeric ids behind notification
 channel sounds shift whenever bundled files change.
+
+== Release convention (from v16 on) ==
+Every release from v16 on carries one APK asset named exactly "waaez.apk", with no version in the file name,
+so https://github.com/aljarhiahmedofficial/waaez-app/releases/latest/download/waaez.apk stays a permanent
+share link. The tag still carries the version (v16, v17, ...). Report both links for each build: the latest
+one above and the tag-pinned one, https://github.com/aljarhiahmedofficial/waaez-app/releases/download/v16/waaez.apk.
+The in-app updater reads the asset URL from the latest-release API, so the constant name changes nothing for it.
