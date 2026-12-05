@@ -278,3 +278,36 @@ shade entry. The radio settings note now says so.
 The notification channel is "media_playing", IMPORTANCE_LOW and silent (the sound comes from the player).
 Still in-screen only: mawaiz and stories play inside their own screens with their own stop, and stop when
 you leave the screen.
+
+== v14 ==
+Version: versionCode 14 / versionName 14.0. Same package com.waaez, same keystore.
+1. A sound from the phone. The muezzin list (Prayer settings -> muezzin -> "تحميل المزيد من أصوات المؤذنين")
+   now opens with a card «إضافة صوت من الجهاز». It opens the system audio picker (ACTION_OPEN_DOCUMENT,
+   with ACTION_GET_CONTENT as the fallback), copies the picked file into filesDir/muezzins/<id>.<ext>,
+   refuses anything over 60 MB, anything under 20 KB, and anything MediaMetadataRetriever cannot decode, so
+   an unreadable file is rejected at import time instead of at adhan time. The id, the display name and the
+   file name are stored in SharedPreferences (muz_customs, muz_name_<id>, muz_file_<id>), so the sound
+   survives restarts and appears at the top of the muezzin picker for every prayer. It plays through the
+   same path as the bundled and downloaded voices: AdhanService.playMuezzin() opens it with MediaPlayer from
+   the file, at the prayer's volume on the alarm stream. A stored choice whose file has gone falls back to
+   the bundled voice (Muezzins.resolve).
+2. Adhan style per prayer. Store.style(idx) is "full", "two" or "notify", chosen in the prayer screen under
+   the muezzin row, saved with the same "all times / this one only" question. full = the muezzin recording as
+   before. two = a short clip, res/raw/adhan_short.m4a, 11.9 s, cut from the opening of the bundled
+   adhan_default_2 recording (الشيخ أحمد النفيس) up to the end of the first two "الله أكبر", played by
+   AdhanService kind 5 with the same notification and stop action. notify = no service and no sound at all:
+   the alarm posts a notification on the silent adhan channel.
+3. Update check on launch. Update.autoCheck no longer waits 12 hours: the home screen checks on every open
+   (only a 60 s guard against a double check), and shows the dialog when the latest release is newer.
+   A version the user answered "لاحقًا" on is still remembered and not shown again until a newer one exists.
+   The Settings button still checks on demand.
+4. Daily background update check. A new exact alarm (Scheduler.scheduleUpdateCheck, 24 h, kept alive by the
+   boot receiver and the 6-hour watchdog) fires UpdateReceiver, which asks GitHub for the latest release on
+   its own thread through goAsync() and posts one silent notification on the "updates" channel when a newer
+   version exists. It posts nothing for a version already skipped, and at most once a day for the same
+   version (upd_notified / upd_notified_at). Tapping it opens MainActivity with upd_open=1, which runs the
+   update check immediately and shows the usual dialog. A launch does not push the daily alarm back: it
+   keeps the pending one when it is still ahead. No network, a rate limit or a bad answer just ends the
+   background check silently and the next day is scheduled anyway.
+Channel ids moved to CH_VER v14 because a raw resource was added (the numeric ids behind notification
+channel sounds shift when bundled files change).

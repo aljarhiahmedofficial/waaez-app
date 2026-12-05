@@ -197,6 +197,20 @@ final class Lang {
         p("sound_failed", "تعذر تشغيل الصوت. تحقق من الإنترنت.", "Could not play the sound. Check your connection.");
         p("loading", "جارٍ التشغيل", "Loading");
         p("stream_fallback", "تعذر التشغيل المباشر، جارٍ تحميل الصوت لتشغيله.", "Direct playback failed; downloading the sound to play it.");
+        p("pset_style", "شكل الأذان", "Adhan style");
+        p("style_full", "الأذان كامل", "Full adhan");
+        p("style_two", "تكبيرتان فقط", "Two takbirs only");
+        p("style_notify", "إشعار فقط بدون صوت", "Notification only, no sound");
+        p("style_note", "«تكبيرتان فقط» بيشغّل أول تكبيرتين من صوت المؤذن المختار، و«إشعار فقط» بيظهر تنبيه بدون صوت.", "Two takbirs plays the first two takbirs of the chosen voice; notification only shows an alert with no sound.");
+        p("muez_local", "صوت من الجهاز", "Sound from this phone");
+        p("add_from_device", "إضافة صوت من الجهاز", "Add a sound from this phone");
+        p("add_from_device_note", "اختار ملف صوت من موبايلك (mp3 أو m4a أو wav). الملف بيتحفظ جوه التطبيق ويبقى مؤذن تختاره لأي صلاة، ويشتغل بدون إنترنت.", "Pick an audio file from your phone (mp3, m4a or wav). It is copied into the app and becomes a muezzin you can choose for any prayer, and it works offline.");
+        p("muez_mine", "أصواتي", "My sounds");
+        p("local_tag", "من جهازك", "From your phone");
+        p("local_added", "تمت إضافة الصوت واختياره", "Sound added and selected");
+        p("local_failed", "تعذر إضافة الملف. جرّب ملف صوت تاني.", "Could not add that file. Try another audio file.");
+        p("local_bad", "الملف ده مش قابل للتشغيل.", "That file cannot be played.");
+        p("local_copying", "جارٍ نسخ الصوت…", "Copying the sound…");
         // adhkar
         p("adhkar_note", "النصوص من «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني، وأذكار الصباح والمساء من قاعدة بيانات أذكار الصباح والمساء المفتوحة.", "Texts from Hisn al-Muslim by Sheikh Sa'id al-Qahtani; morning and evening adhkar from the open Morning & Evening Adhkar database.");
         p("adhkar_repeat", "التكرار", "Repeat");
@@ -229,6 +243,9 @@ final class Lang {
         p("set_vol_stop_note", "إذا ضغطت على زرار الصوت وشاشة الأذان ظاهرة، يتوقف الأذان بدل تغيير الصوت. أطفئها إذا تفضّل أن تغيّر الأزرار الصوت فقط.",
             "While the adhan screen is up, a volume key stops the adhan instead of changing the volume. Turn this off if you would rather the keys only change the volume.");
         p("ch_adhan", "الأذان", "Adhan"); p("ch_rem", "تذكير الصلاة", "Prayer reminders"); p("ch_sal", "الصلاة على النبي", "Salawat");
+        p("ch_upd", "تحديثات التطبيق", "App updates");
+        p("upd_notif_title", "تحديث جديد لتطبيق واعظ", "A new update for واعظ");
+        p("upd_notif_body", "نسخة جديدة جاهزة:", "A new version is ready:");
         p("rem_body", "بعد ١٠ دقائق: ", "In 10 minutes: ");
         p("adhan_body", "حان الآن وقت ", "It is now time for ");
         p("iqama_body", "إقامة صلاة ", "Iqama for ");

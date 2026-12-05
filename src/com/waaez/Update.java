@@ -21,8 +21,8 @@ import java.security.MessageDigest;
 /** In-app update: checks the public GitHub releases of this app's own repository. */
 final class Update {
     static final String API = "https://api.github.com/repos/aljarhiahmedofficial/waaez-app/releases/latest";
-    /** An automatic check at most this often; the Settings button always checks. */
-    private static final long AUTO_EVERY_MS = 12 * 3600 * 1000L;
+    /** The launch check runs every time the app opens; this only stops a second check a few seconds later. */
+    private static final long LAUNCH_GAP_MS = 60 * 1000L;
 
     static final class Info {
         int version;
@@ -109,13 +109,36 @@ final class Update {
             .setPositiveButton(Lang.t("ok"), null).show(); } catch (Throwable e) { }
     }
 
+    /** Called from the home screen on every launch: a newer release shows its dialog without opening Settings. */
     static void autoCheck(Activity a) {
         try {
-            if (!Lang.ar()) { }
             long last = Store.l(a, "upd_last", 0);
-            if (System.currentTimeMillis() - last < AUTO_EVERY_MS) return;
+            if (System.currentTimeMillis() - last < LAUNCH_GAP_MS) return;
             check(a, false);
         } catch (Throwable e) { }
+    }
+
+    /**
+     * The daily background check (UpdateReceiver). No activity, no dialog: one silent notification when a
+     * newer release exists. Nothing is posted for a version the user already chose "later" on, and never
+     * more than once a day for the same version.
+     */
+    static void checkInBackground(Context c) {
+        Info inf;
+        try {
+            inf = fetch();
+        } catch (Throwable e) {
+            return;
+        }
+        if (inf == null) return;
+        int own = ownVersion(c);
+        if (inf.version <= own) return;
+        if (Store.i(c, "upd_skip", 0) == inf.version) return;
+        long now = System.currentTimeMillis();
+        if (Store.i(c, "upd_notified", 0) == inf.version && now - Store.l(c, "upd_notified_at", 0) < 24 * 3600 * 1000L) return;
+        Notif.updateReady(c, inf.version, inf.name.length() > 0 ? inf.name : inf.tag);
+        Store.put(c, "upd_notified", inf.version);
+        Store.putL(c, "upd_notified_at", now);
     }
 
     static void check(final Activity a, final boolean manual) {

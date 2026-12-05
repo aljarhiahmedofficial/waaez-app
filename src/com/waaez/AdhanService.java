@@ -64,7 +64,8 @@ public class AdhanService extends Service {
             .setContentTitle(kind == 2 ? Lang.t("iqama_body") + pname : pname)
             .setContentText(kind == 3
                 ? Lang.t("pre_after") + " " + Store.preLabel(this, Store.preMin(this, idx))
-                : (kind == 4 ? Lang.t("sun_body") : Lang.t("adhan_body") + pname))
+                : (kind == 4 ? Lang.t("sun_body")
+                : (kind == 5 ? Lang.t("style_two") : Lang.t("adhan_body") + pname)))
             .addAction(0, kind == 0 ? Lang.t("fs_stop") : Lang.t("stop"), sp).setOngoing(true);
         if (fsPi != null) nb.setFullScreenIntent(fsPi, true);
         Notification n = nb.build();
@@ -92,6 +93,7 @@ public class AdhanService extends Service {
         if (kind == 2) play("iqama_sound");
         else if (kind == 3) play(Notif.PRE_RAW);
         else if (kind == 4) play(Notif.SUN_RAW);
+        else if (kind == 5) play(Notif.SHORT_RAW);
         else playMuezzin(Store.muez(this, idx));
         if (kind == 0) openFullScreen();
         registerFlip();

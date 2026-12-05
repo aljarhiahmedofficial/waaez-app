@@ -52,7 +52,40 @@ final class Muezzins {
         return null;
     }
 
-    static String name(String id) {
+    /** Prefix of a sound the user added from his own phone. The file lives in filesDir/muezzins. */
+    static final String CUSTOM = "local_";
+
+    static boolean isCustom(String id) { return id != null && id.startsWith(CUSTOM); }
+
+    /** The sounds the user added himself, oldest first. A row whose file has gone is skipped. */
+    static java.util.List<String> customs(Context c) {
+        java.util.ArrayList<String> out = new java.util.ArrayList<>();
+        for (String s : Store.s(c, "muz_customs", "").split(";")) {
+            if (s.length() > 0 && isCustom(s) && file(c, s).exists()) out.add(s);
+        }
+        return out;
+    }
+
+    static void addCustom(Context c, String id, String label, String fileName) {
+        Store.put(c, "muz_name_" + id, label);
+        Store.put(c, "muz_file_" + id, fileName);
+        String raw = Store.s(c, "muz_customs", "");
+        Store.put(c, "muz_customs", raw.length() == 0 ? id : raw + ";" + id);
+    }
+
+    static void forgetCustom(Context c, String id) {
+        try { file(c, id).delete(); } catch (Throwable e) { }
+        StringBuilder sb = new StringBuilder();
+        for (String s : Store.s(c, "muz_customs", "").split(";")) {
+            if (s.length() == 0 || s.equals(id)) continue;
+            if (sb.length() > 0) sb.append(';');
+            sb.append(s);
+        }
+        Store.put(c, "muz_customs", sb.toString());
+    }
+
+    static String name(Context c, String id) {
+        if (isCustom(id)) return Store.s(c, "muz_name_" + id, Lang.t("muez_local"));
         if (D1.equals(id)) return Lang.t("muez_d1");
         if (D2.equals(id)) return Lang.t("muez_d2");
         Remote r = remote(id);
@@ -76,17 +109,27 @@ final class Muezzins {
         return d;
     }
 
-    static File file(Context c, String id) { return new File(dir(c), id + ".mp3"); }
+    static File file(Context c, String id) {
+        if (isCustom(id)) {
+            String fn = Store.s(c, "muz_file_" + id, "");
+            return new File(dir(c), fn.length() > 0 ? fn : id + ".mp3");
+        }
+        return new File(dir(c), id + ".mp3");
+    }
 
     static boolean isDownloaded(Context c, String id) {
+        if (isCustom(id)) {
+            File f = file(c, id);
+            return f.exists() && f.length() > 10000;
+        }
         if (remote(id) == null) return false;
         File f = file(c, id);
         return f.exists() && f.length() > 100000;
     }
 
-    /** Ids of every muezzin that can be chosen right now: the two bundled plus downloaded ones. */
+    /** Ids of every muezzin that can be chosen right now: the user's own sounds, the two bundled, the downloaded ones. */
     static String[] selectable(Context c) {
-        java.util.ArrayList<String> out = new java.util.ArrayList<>();
+        java.util.ArrayList<String> out = new java.util.ArrayList<>(customs(c));
         out.add(D1);
         out.add(D2);
         for (Remote r : REMOTE) if (isDownloaded(c, r.id)) out.add(r.id);

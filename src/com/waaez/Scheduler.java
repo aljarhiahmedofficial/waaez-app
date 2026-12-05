@@ -24,6 +24,8 @@ final class Scheduler {
     static final long IQAMA_MS = 10 * 60000L;
     /** Re-registers every reminder this often in case a vendor ROM dropped an alarm. */
     static final long WATCHDOG_MS = 6 * 3600 * 1000L;
+    /** One background update check a day. */
+    static final long UPDATE_EVERY_MS = 24 * 3600 * 1000L;
     static final int PREP_TIMEOUT_MS = 20000;
 
     private static int flags() {
@@ -127,6 +129,28 @@ final class Scheduler {
         set(c, am, System.currentTimeMillis() + WATCHDOG_MS, p);
     }
 
+    private static PendingIntent updatePi(Context c) {
+        Intent in = new Intent(c, UpdateReceiver.class);
+        in.setAction("com.waaez.UPDATE_CHECK");
+        return PendingIntent.getBroadcast(c, 16001, in, flags());
+    }
+
+    /**
+     * The daily background update check. A launch keeps a check that is still ahead instead of pushing it
+     * back 24 hours on every open, so opening the app every day cannot starve it.
+     */
+    static void scheduleUpdateCheck(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        long now = System.currentTimeMillis();
+        if (Store.l(c, "upd_next", 0) > now + 60000L) return;
+        PendingIntent p = updatePi(c);
+        try { am.cancel(p); } catch (Throwable e) { }
+        long at = now + UPDATE_EVERY_MS;
+        set(c, am, at, p);
+        Store.putL(c, "upd_next", at);
+    }
+
     /** Everything, in the order a boot, an update or the watchdog needs it. */
     static void scheduleEverything(Context c) {
         Lang.init(c);
@@ -136,6 +160,7 @@ final class Scheduler {
         try { scheduleAllAdhkar(c); } catch (Throwable e) { }
         try { scheduleMawaiz(c); } catch (Throwable e) { }
         try { scheduleWatchdog(c); } catch (Throwable e) { }
+        try { scheduleUpdateCheck(c); } catch (Throwable e) { }
         Store.putL(c, "sched_at", System.currentTimeMillis());
     }
 

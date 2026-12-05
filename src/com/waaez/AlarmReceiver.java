@@ -49,15 +49,34 @@ public class AlarmReceiver extends BroadcastReceiver {
                     Notif.show(c, 300 + idx, n);
                 }
             } else {
-                if (!startPlayer(c, 0, idx)) {
-                    String ch = Notif.fallbackChannel(c, Store.muez(c, idx));
-                    int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-                    PendingIntent stopI = PendingIntent.getService(c, 9,
-                        new Intent(c, AdhanService.class).setAction("com.waaez.STOP"), fl);
-                    Notification n = Notif.builder(c, ch).setContentTitle(pname)
-                        .setContentText(Lang.t("adhan_body") + pname)
-                        .addAction(0, Lang.t("fs_stop"), stopI).build();
+                String style = Store.style(c, idx);
+                if ("notify".equals(style)) {
+                    // notification only: the adhan channel carries no sound, so nothing is played
+                    Notification n = Notif.builder(c, Notif.CH_ADHAN).setContentTitle(pname)
+                        .setContentText(Lang.t("adhan_body") + pname).build();
                     Notif.show(c, 300 + idx, n);
+                } else if ("two".equals(style)) {
+                    if (!startPlayer(c, 5, idx)) {
+                        String ch = Notif.shortChannel(c);
+                        int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+                        PendingIntent stopI = PendingIntent.getService(c, 9,
+                            new Intent(c, AdhanService.class).setAction("com.waaez.STOP"), fl);
+                        Notification n = Notif.builder(c, ch).setContentTitle(pname)
+                            .setContentText(Lang.t("style_two"))
+                            .addAction(0, Lang.t("stop"), stopI).build();
+                        Notif.show(c, 300 + idx, n);
+                    }
+                } else {
+                    if (!startPlayer(c, 0, idx)) {
+                        String ch = Notif.fallbackChannel(c, Store.muez(c, idx));
+                        int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+                        PendingIntent stopI = PendingIntent.getService(c, 9,
+                            new Intent(c, AdhanService.class).setAction("com.waaez.STOP"), fl);
+                        Notification n = Notif.builder(c, ch).setContentTitle(pname)
+                            .setContentText(Lang.t("adhan_body") + pname)
+                            .addAction(0, Lang.t("fs_stop"), stopI).build();
+                        Notif.show(c, 300 + idx, n);
+                    }
                 }
             }
         } catch (Throwable e) { }

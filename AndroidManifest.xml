@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.waaez"
-    android:versionCode="13"
-    android:versionName="13.0">
+    android:versionCode="14"
+    android:versionName="14.0">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
@@ -108,5 +108,6 @@
         <service android:name=".RadioService" android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".MawaizReceiver" android:exported="false" />
+        <receiver android:name=".UpdateReceiver" android:exported="false" />
     </application>
 </manifest>

@@ -29,6 +29,23 @@ public class MainActivity extends BaseActivity {
         try { Notif.ensureChannels(this); } catch (Throwable e) { }
         try { Scheduler.scheduleEverything(this); } catch (Throwable e) { }
         try { Update.autoCheck(this); } catch (Throwable e) { }
+        openUpdateIfAsked(getIntent());
+    }
+
+    /** Coming from the "new version" notification: check right now, whatever the launch gap is. */
+    private void openUpdateIfAsked(Intent in) {
+        try {
+            if (in != null && in.getIntExtra("upd_open", 0) == 1) {
+                in.removeExtra("upd_open");
+                Update.check(this, false);
+            }
+        } catch (Throwable e) { }
+    }
+
+    @Override protected void onNewIntent(Intent in) {
+        super.onNewIntent(in);
+        setIntent(in);
+        openUpdateIfAsked(in);
     }
 
     private View tile(String label, Class<?> target, int w) {

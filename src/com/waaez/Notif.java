@@ -12,17 +12,21 @@ import android.os.Build;
 
 final class Notif {
     static final String CH_ADHAN = "adhan_silent", CH_REM = "reminder", CH_PRE = "pre_reminder";
+    /** The daily "a new version is available" notification. Silent: it is information, not a reminder. */
+    static final String CH_UPD = "updates";
     /**
      * A channel stores its sound as android.resource://<pkg>/<numeric id>, and those numeric ids move
      * whenever bundled files are added or removed. A channel created by an older build can therefore end
      * up playing a different file after an update, and its sound cannot be changed afterwards. Every
      * sound-bearing channel id carries this version so a new build gets a fresh channel.
      */
-    static final String CH_VER = "v7";
+    static final String CH_VER = "v14";
     /** The bundled pre-prayer reminder recording (res/raw/pre_reminder.wav). */
     static final String PRE_RAW = "pre_reminder";
     /** The bundled birds-at-dawn recording played at sunrise (res/raw/sunrise_birds.m4a). */
     static final String SUN_RAW = "sunrise_birds";
+    /** The short two-takbir clip (res/raw/adhan_short.m4a), cut from the bundled adhan's opening. */
+    static final String SHORT_RAW = "adhan_short";
 
     static int rawId(Context c, String name) {
         try { return c.getResources().getIdentifier(name, "raw", c.getPackageName()); } catch (Throwable e) { return 0; }
@@ -40,6 +44,9 @@ final class Notif {
             nm.createNotificationChannel(a);
             NotificationChannel r = new NotificationChannel(CH_REM, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
             nm.createNotificationChannel(r);
+            NotificationChannel up = new NotificationChannel(CH_UPD, Lang.t("ch_upd"), NotificationManager.IMPORTANCE_DEFAULT);
+            up.setSound(null, null);
+            nm.createNotificationChannel(up);
             // the pre-prayer reminder carries its own sound from the player, so the channel stays silent
             NotificationChannel pre = new NotificationChannel(CH_PRE, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
             pre.setSound(null, null);
@@ -57,7 +64,7 @@ final class Notif {
             for (NotificationChannel old : nm.getNotificationChannels()) {
                 String oid = old.getId();
                 boolean ours = oid.startsWith("salawat_") || oid.startsWith("pre_fb_") || oid.startsWith("adhan_fb_")
-                    || oid.startsWith("sunrise_") || oid.startsWith("iqama_");
+                    || oid.startsWith("sunrise_") || oid.startsWith("iqama_") || oid.startsWith("short_");
                 if (ours && !oid.endsWith("_" + CH_VER)) {
                     try { nm.deleteNotificationChannel(oid); } catch (Throwable e2) { }
                 }
@@ -70,7 +77,10 @@ final class Notif {
         int raw = Muezzins.rawId(c, muez);
         java.io.File f = raw == 0 ? Muezzins.file(c, muez) : null;
         boolean hasFile = f != null && f.exists();
-        String id = "adhan_fb_" + muez + (raw != 0 ? "_s" : (hasFile ? "_f" : "_n")) + "_" + CH_VER;
+        // a channel cannot play a file inside the app's private storage, so a sound the user added from
+        // his phone falls back to a silent notification here; the foreground player is the normal path
+        boolean playable = hasFile && !Muezzins.isCustom(muez);
+        String id = "adhan_fb_" + muez + (raw != 0 ? "_s" : (playable ? "_f" : "_n")) + "_" + CH_VER;
         if (Build.VERSION.SDK_INT >= 26) {
             try {
                 NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -78,7 +88,7 @@ final class Notif {
                 AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
                 if (raw != 0) {
                     ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw), aa);
-                } else if (hasFile) {
+                } else if (playable) {
                     try { ch.setSound(Uri.fromFile(f), aa); } catch (Throwable e2) { ch.setSound(null, null); }
                 } else {
                     ch.setSound(null, null);
@@ -123,6 +133,23 @@ final class Notif {
         return id;
     }
 
+    /** Channel that plays the short two-takbir clip itself (used when the player cannot start). */
+    static String shortChannel(Context c) {
+        String id = "short_fb_s_" + CH_VER;
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                NotificationChannel ch = new NotificationChannel(id, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
+                AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
+                int raw = rawId(c, SHORT_RAW);
+                if (raw != 0) ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw), aa);
+                else ch.setSound(null, null);
+                nm.createNotificationChannel(ch);
+            } catch (Throwable e) { }
+        }
+        return id;
+    }
+
     /** Channel that plays the sunrise birds recording itself (used when the player cannot start). */
     static String sunChannel(Context c) {
         String id = "sunrise_fb_s_" + CH_VER;
@@ -138,6 +165,24 @@ final class Notif {
             } catch (Throwable e) { }
         }
         return id;
+    }
+
+    /** "A new version of واعظ is available": tapping it opens the app, which shows the update dialog. */
+    static void updateReady(Context c, int version, String name) {
+        try {
+            ensureChannels(c);
+            int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            Intent in = new Intent(c, MainActivity.class).putExtra("upd_open", 1)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pi = PendingIntent.getActivity(c, 60, in, f);
+            String label = name == null || name.length() == 0 ? ("v" + version) : name;
+            Notification n = builder(c, CH_UPD)
+                .setContentTitle(Lang.t("upd_notif_title"))
+                .setContentText(Lang.t("upd_notif_body") + " " + label)
+                .setContentIntent(pi)
+                .build();
+            show(c, 500, n);
+        } catch (Throwable e) { }
     }
 
     static PendingIntent open(Context c) {

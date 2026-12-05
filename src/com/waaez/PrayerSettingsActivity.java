@@ -17,7 +17,8 @@ public class PrayerSettingsActivity extends BaseActivity {
     private int vol;
     private int preMin;
     private String muz;
-    private TextView muzValue, preVal;
+    private String style;
+    private TextView muzValue, preVal, styleValue;
 
     private Switch sw(boolean checked) {
         Switch s = new Switch(this);
@@ -30,6 +31,7 @@ public class PrayerSettingsActivity extends BaseActivity {
         idx = Math.max(0, Math.min(5, getIntent().getIntExtra("idx", 0)));
         on = Store.prayerOn(this, idx); vol = Store.vol(this, idx); pre = Store.pre(this, idx);
         muz = Store.muez(this, idx); dua = Store.dua(this, idx); iq = Store.iqama(this, idx);
+        style = Store.style(this, idx);
         boolean sunrise = idx == 1;
 
         LinearLayout col = page(true);
@@ -96,10 +98,20 @@ public class PrayerSettingsActivity extends BaseActivity {
         }
 
         if (!sunrise) {
-            muzValue = U.tv(this, Muezzins.name(muz), 15, U.MINT, U.plex(this));
+            muzValue = U.tv(this, Muezzins.name(this, muz), 15, U.MINT, U.plex(this));
             LinearLayout mr = U.row(this, Lang.t("pset_muezzin"), muzValue);
             mr.setOnClickListener(v -> chooseMuezzin());
             col.addView(mr);
+
+            styleValue = U.tv(this, styleLabel(style), 15, U.MINT, U.plex(this));
+            LinearLayout st = U.row(this, Lang.t("pset_style"), styleValue);
+            st.setOnClickListener(v -> chooseStyle());
+            col.addView(st);
+
+            TextView styleNote = U.tv(this, Lang.t("style_note"), 12, U.GRAY, U.plex(this));
+            styleNote.setLineSpacing(0, 1.2f);
+            styleNote.setPadding(U.dp(this, 6), 0, U.dp(this, 6), U.dp(this, 6));
+            col.addView(styleNote, U.lp(U.MATCH, U.WRAP));
 
             Switch sDua = sw(dua);
             sDua.setOnCheckedChangeListener((v, c) -> dua = c);
@@ -119,13 +131,29 @@ public class PrayerSettingsActivity extends BaseActivity {
 
     private AlertDialog.Builder dlg() { return new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert); }
 
+    private String styleLabel(String v) {
+        if ("two".equals(v)) return Lang.t("style_two");
+        if ("notify".equals(v)) return Lang.t("style_notify");
+        return Lang.t("style_full");
+    }
+
+    private void chooseStyle() {
+        final String[] vals = Store.STYLES;
+        String[] labels = new String[vals.length];
+        for (int i = 0; i < vals.length; i++) labels[i] = (vals[i].equals(style) ? "\u2713  " : "") + styleLabel(vals[i]);
+        dlg().setTitle(Lang.t("pset_style")).setItems(labels, (d, w) -> {
+            style = vals[w];
+            if (styleValue != null) styleValue.setText(styleLabel(style));
+        }).show();
+    }
+
     private void chooseMuezzin() {
         final String[] ids = Muezzins.selectable(this);
         String[] labels = new String[ids.length + 1];
-        for (int i = 0; i < ids.length; i++) labels[i] = (ids[i].equals(muz) ? "\u2713  " : "") + Muezzins.name(ids[i]);
+        for (int i = 0; i < ids.length; i++) labels[i] = (ids[i].equals(muz) ? "\u2713  " : "") + Muezzins.name(this, ids[i]);
         labels[ids.length] = Lang.t("more_muezzins");
         dlg().setTitle(Lang.t("pset_muezzin")).setItems(labels, (d, which) -> {
-            if (which < ids.length) { muz = ids[which]; if (muzValue != null) muzValue.setText(Muezzins.name(muz)); }
+            if (which < ids.length) { muz = ids[which]; if (muzValue != null) muzValue.setText(Muezzins.name(this, muz)); }
             else startActivityForResult(new Intent(this, MuezzinListActivity.class).putExtra("sel", muz), 77);
         }).show();
     }
@@ -134,7 +162,7 @@ public class PrayerSettingsActivity extends BaseActivity {
         super.onActivityResult(rq, rs, data);
         if (rq == 77 && rs == RESULT_OK && data != null) {
             String id = data.getStringExtra("id");
-            if (id != null) { muz = id; if (muzValue != null) muzValue.setText(Muezzins.name(muz)); }
+            if (id != null) { muz = id; if (muzValue != null) muzValue.setText(Muezzins.name(this, muz)); }
         }
     }
 
@@ -153,6 +181,7 @@ public class PrayerSettingsActivity extends BaseActivity {
                 Store.put(this, Store.k(i, "pre"), pre);
                 Store.put(this, Store.k(i, "pre_min"), preMin);
                 Store.put(this, Store.k(i, "muz"), muz);
+                Store.put(this, Store.k(i, "style"), style);
                 Store.put(this, Store.k(i, "dua"), dua);
                 Store.put(this, Store.k(i, "iq"), iq);
             } else {

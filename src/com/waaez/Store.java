@@ -72,6 +72,15 @@ final class Store {
         return m + " minutes";
     }
     static String muez(Context c, int i) { return Muezzins.resolve(c, i); }
+
+    /** How the adhan sounds for one prayer: full recording, two takbirs, or a silent notification. */
+    static final String[] STYLES = {"full", "two", "notify"};
+
+    static String style(Context c, int i) {
+        String v = s(c, k(i, "style"), "full");
+        for (String x : STYLES) if (x.equals(v)) return v;
+        return "full";
+    }
     static boolean dua(Context c, int i) { return b(c, k(i, "dua"), false); }
     static boolean iqama(Context c, int i) { return b(c, k(i, "iq"), false); }
 }
