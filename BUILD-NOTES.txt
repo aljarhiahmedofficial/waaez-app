@@ -435,3 +435,29 @@ Install warning work (v16, same versionCode 16 / versionName 1.1):
   - المكتبة: اللي اتحمّل، تشغيل بـ MediaSession على ميديا ستريم، حذف مجموعة، المساحة المستخدمة.
 - «تواصل معنا» في الإعدادات (Contact.NUMBER).
 - إصلاحات: إشعار التحميل ما بيفضلش عالق بعد الإيقاف، واختيار التحميل ما بيكررش نفس الملف.
+
+== 1.3 (versionCode 18) ==
+- build.sh بقى مستقل عن مكان الشجرة: بيبني من فولدر السكربت نفسه، وبيقبل VC / VN / OUT / KS / KSPASS من البيئة.
+  بناء نسخة نضيفة: git clone ثم bash build.sh (اتجرب فعلاً وطلع APK بنفس الحجم).
+- Device.java: بيحفظ نسخة من كل ملف في مجلد الجهاز «واعظ».
+  - أندرويد 10+ : MediaStore (Audio + IS_MUSIC في Music/واعظ، Images في Pictures/واعظ) من غير أي إذن تخزين.
+  - أندرويد 9 وأقدم: getExternalStoragePublicDirectory + MediaScannerConnection، ومعاه إذن
+    WRITE_EXTERNAL_STORAGE مقيّد بـ maxSdkVersion 28 وبيتطلب وقت الحاجة بس (النظام بيضم READ لوحده).
+  - بيتمسح أي نسخة قديمة بنفس الاسم قبل الكتابة (مفيش تكرار)، والنسخ بيحصل بعد اكتمال الملف في QuranDlService.fetch.
+- LibraryProvider.java: authority com.waaez.library، exported=false، grantUriPermissions=true. بيخدم ملفات
+  المكتبة الداخلية بـ content:// للمشاركة، بيرفض أي مسار بره filesDir (canonical check)، قراءة فقط.
+  getType بيحدد النوع من الامتداد عبر Device.mimeFor.
+- QuranDl.E زاد kind (audio/image) و mime و device (uri النسخة في الجهاز). QuranDl.addImage بتضيف صورة من
+  منتقي النظام للمكتبة (رقم العنصر = currentTimeMillis % 100000).
+- QuranLibraryActivity اتعادت كتابتها: صف لكل ملف (تشغيل/عرض، مشاركة، حفظ في الجهاز، حذف)، هيدر لكل مجموعة،
+  حالة فاضية، وزر «أضف صورة للمكتبة» (ACTION_OPEN_DOCUMENT image/* بينسخ الصورة جوه التطبيق).
+- QuranSearchActivity: مؤشر انتظار، حالة فاضية، صفوف أغنى (قارئ/مصدر/سور/جودة/حجم). الحجم في النتيجة تقديري «≈»
+  من أول سورة × عدد السور لأول 10 نتايج؛ الحجم الحقيقي الكامل بيتقاس في QuranSetActivity.
+- QuranSetActivity: كارت معلومات + الحجم الكامل قبل التحميل + صف لكل سورة (رقم، حجم، حالة) + مشاركة للمحمّل.
+- مفاتيح Lang الجديدة: qdl_share, qdl_share_title, qdl_no_share, qdl_save_device, qdl_saved_device,
+  qdl_save_failed, qdl_add_image, qdl_images, qdl_view, qdl_import_failed, qdl_storage_perm, qdl_open_failed,
+  qdl_items, qdl_quality, qdl_source, qdl_loading_results, qdl_no_results_title, qdl_added_toast.
+- لسه مش متحقق على جهاز حقيقي: شيت المشاركة مع واتساب، ظهور النسخ في تطبيقات الميوزيك/الصور، منتقي الصور،
+  والشكل النهائي على شاشة حقيقية.
+- النشر زي 1.2: تاج v18، اسم الأصل waaez.apk، رابط latest ورابط مثبت على التاج، تحقق بدون تسجيل دخول،
+  وبعدها حذف التوكن والتأكد 401 وتسجيل الخروج.
