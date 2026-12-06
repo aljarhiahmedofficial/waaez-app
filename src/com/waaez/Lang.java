@@ -290,6 +290,8 @@ final class Lang {
         p("qdl_loading_results", "بندور في المصادر...", "Searching the sources...");
         p("qdl_no_results_title", "مفيش نتايج", "No results");
         p("qdl_added_toast", "اتحفظ في المكتبة", "Saved to the library");
+        p("play", "تشغيل", "Play");
+        p("delete", "حذف", "Delete");
         p("q_playing", "بيتشغّل", "Playing");
         p("unit_b", "بايت", "B");
         p("unit_kb", "كيلوبايت", "KB");

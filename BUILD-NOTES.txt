@@ -461,3 +461,17 @@ Install warning work (v16, same versionCode 16 / versionName 1.1):
   والشكل النهائي على شاشة حقيقية.
 - النشر زي 1.2: تاج v18، اسم الأصل waaez.apk، رابط latest ورابط مثبت على التاج، تحقق بدون تسجيل دخول،
   وبعدها حذف التوكن والتأكد 401 وتسجيل الخروج.
+
+== 1.4 (versionCode 19) ==
+- Ping.java: عدّاد تنزيلات مجهول، مرة واحدة لكل نسخة ظاهرة.
+  - GET واحد على https://abacus.jasoncameron.dev/hit/<namespace>/v<versionName> وواحد على
+    .../d.<yyyy-MM-dd>.v<versionName> بتاريخ الجهاز المحلي. الـ namespace ثابت في Ping.NAMESPACE
+    (waed-installs-7k2q9x) ومش بيظهر للمستخدم ولا في الشاشة.
+  - مفيش أي معرّف: لا install id ولا device id ولا موقع ولا بيانات شخصية. الـ URL هو الرسالة كلها.
+  - timeout 5 ثواني (connect+read)، شغل على ثريد منفصل (daemon)، صامت تمامًا: مفيش toast ولا Log ولا crash
+    ولا retry loop. الفلاج ping_<version> بيتكتب بس بعد 200 للاتنين؛ 429 أو أي فشل بيسيبه فاضي عشان
+    التشغيل الجاي يحاول تاني. ping_v_<version> بيمنع عدّ النسخة مرتين لو اليومي هو اللي فشل.
+  - بيتنادى من MainActivity.onCreate قبل فحص الـ onboarding، فأول تشغيل بعد التحديث بيعدّ مرة واحدة.
+  - مفيش أذونات جديدة: INTERNET موجود من قبل.
+- إصلاح: مفاتيح Lang الناقصة "play" و"delete" كانت بتطبع الكلمة الإنجليزية في مكتبة التحميلات وشاشة القارئ.
+- تحسين: زرار البحث في الكيبورد (IME_ACTION_SEARCH) في شاشة بحث قسم القرآن.

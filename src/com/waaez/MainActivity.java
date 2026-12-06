@@ -20,6 +20,8 @@ public class MainActivity extends BaseActivity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // one anonymous count per version, in the background; silent and harmless if it fails
+        try { Ping.once(this); } catch (Throwable e) { }
         if (!Store.b(this, "onboarded", false)) {
             startActivity(new Intent(this, OnboardingActivity.class));
             finish();

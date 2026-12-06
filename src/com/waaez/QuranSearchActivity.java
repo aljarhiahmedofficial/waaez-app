@@ -45,6 +45,11 @@ public class QuranSearchActivity extends BaseActivity {
         box.setSingleLine(true);
         box.setBackground(U.shape(this, U.CARD, 16, U.WHITE_LINE, 1));
         box.setPadding(U.dp(this, 14), U.dp(this, 12), U.dp(this, 14), U.dp(this, 12));
+        box.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        box.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) { search(); return true; }
+            return false;
+        });
         col.addView(box, U.lpm(this, U.MATCH, U.WRAP, 0, 0, 0, 10));
 
         TextView go = U.tv(this, Lang.t("qdl_search"), 16, 0xFF090B10, U.plexMed(this));
