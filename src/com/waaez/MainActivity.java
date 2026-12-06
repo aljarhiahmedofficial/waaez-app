@@ -97,6 +97,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout r1 = new LinearLayout(this); r1.setOrientation(LinearLayout.HORIZONTAL);
         r1.addView(tile(Lang.t("tile_adhan"), AdhanActivity.class, 0));
         r1.addView(tile(Lang.t("tile_quran"), QuranActivity.class, 0));
+        r1.addView(tile(Lang.t("tile_qdl"), QuranSearchActivity.class, 0));
         LinearLayout r2 = new LinearLayout(this); r2.setOrientation(LinearLayout.HORIZONTAL);
         r2.addView(tile(Lang.t("tile_adhkar"), AdhkarActivity.class, 0));
         r2.addView(tile(Lang.t("tile_tasbeeh"), TasbeehActivity.class, 0));

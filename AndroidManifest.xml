@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.waaez"
-    android:versionCode="16"
-    android:versionName="1.1">
+    android:versionCode="17"
+    android:versionName="1.2">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35" />
 
@@ -16,6 +16,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -105,6 +106,13 @@
         <activity android:name=".QiblaActivity" android:exported="false" />
         <service android:name=".RadioService" android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".QuranPlayService" android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".QuranDlService" android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <activity android:name=".QuranSearchActivity" android:exported="false" />
+        <activity android:name=".QuranSetActivity" android:exported="false" />
+        <activity android:name=".QuranLibraryActivity" android:exported="false" />
         <receiver android:name=".MawaizReceiver" android:exported="false" />
         <receiver android:name=".UpdateReceiver" android:exported="false" />
         <receiver android:name=".FastingReceiver" android:exported="false" />
