@@ -235,8 +235,13 @@ final class Update {
         pd.setCancelable(false);
         try { pd.show(); } catch (Throwable e) { }
 
-        final File out = new File(ApkProvider.dir(a), inf.asset.length() > 0 ? inf.asset : "waaez-update.apk");
+        final File out = new File(ApkProvider.dir(a), safeName(inf.asset));
         try { if (out.exists()) out.delete(); } catch (Throwable e) { }
+        // an earlier failed attempt can leave its own file behind; keep only the one being downloaded
+        try {
+            File[] olds = ApkProvider.dir(a).listFiles();
+            if (olds != null) for (File old : olds) if (!old.equals(out)) old.delete();
+        } catch (Throwable e) { }
 
         new Thread(new Runnable() {
             @Override public void run() {
@@ -274,6 +279,20 @@ final class Update {
                 });
             }
         }).start();
+    }
+
+    /**
+     * The asset name comes from the network, so it is treated as a name and nothing else: no directory
+     * part, no separators, and always an .apk inside the app's own updates directory.
+     */
+    static String safeName(String name) {
+        String n = name == null ? "" : name;
+        int cut = Math.max(n.lastIndexOf('/'), n.lastIndexOf('\\'));
+        if (cut >= 0) n = n.substring(cut + 1);
+        n = n.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (n.startsWith(".")) n = "_" + n;
+        if (!n.toLowerCase(java.util.Locale.US).endsWith(".apk")) return "waaez-update.apk";
+        return n;
     }
 
     private static void install(Activity a, File f) {

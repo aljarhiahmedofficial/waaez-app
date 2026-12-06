@@ -58,7 +58,6 @@
         <activity android:name=".SalawatActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".ReliabilityActivity" android:exported="false" />
-        <activity android:name=".FastingActivity" android:exported="false" />
         <activity android:name=".LocationActivity" android:exported="false" />
         <activity android:name=".SoonActivity" android:exported="false" />
         <activity android:name=".QuranActivity" android:exported="false" />

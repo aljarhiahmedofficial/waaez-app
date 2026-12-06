@@ -85,13 +85,18 @@ final class Locations {
             List<Country> l = new ArrayList<>();
             Country cur = null;
             for (String line : DATA) {
-                String[] p = line.split("\\|");
-                if (p[0].equals("C")) {
-                    cur = new Country(); cur.code = p[1]; cur.ar = p[2]; cur.en = p[3]; cur.tz = p[4]; l.add(cur);
-                } else if (cur != null) {
-                    Place pl = new Place(); pl.ar = p[1]; pl.en = p[2];
-                    pl.lat = Double.parseDouble(p[3]); pl.lon = Double.parseDouble(p[4]);
-                    cur.places.add(pl);
+                try {
+                    String[] p = line.split("\\|");
+                    if (p.length < 5) continue;
+                    if (p[0].equals("C")) {
+                        cur = new Country(); cur.code = p[1]; cur.ar = p[2]; cur.en = p[3]; cur.tz = p[4]; l.add(cur);
+                    } else if (cur != null) {
+                        Place pl = new Place(); pl.ar = p[1]; pl.en = p[2];
+                        pl.lat = Double.parseDouble(p[3]); pl.lon = Double.parseDouble(p[4]);
+                        cur.places.add(pl);
+                    }
+                } catch (Throwable e) {
+                    // a malformed line is skipped: the rest of the list still opens
                 }
             }
             list = l;

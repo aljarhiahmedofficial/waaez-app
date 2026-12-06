@@ -60,15 +60,23 @@ final class Net {
 
     interface Progress { void onProgress(int pct); }
 
-    /** Streams a URL to a file. Follows GitHub's redirect to its asset host. */
+    /**
+     * Streams a URL to a file. Follows GitHub's redirect to its asset host. The streams are closed and a
+     * half-written file is deleted on every failure, so a dropped connection can never leave a truncated
+     * APK behind for the installer to pick up.
+     */
     static void download(String url, File out, Progress p) throws Exception {
         HttpURLConnection c = open(url, "Accept", "application/octet-stream");
+        InputStream in = null;
+        FileOutputStream fo = null;
+        boolean complete = false;
         try {
             int code = c.getResponseCode();
             if (code < 200 || code >= 300) throw new Exception("http " + code);
             long total = c.getContentLength();
-            InputStream in = c.getInputStream();
-            FileOutputStream fo = new FileOutputStream(out);
+            if (total > 300L * 1024 * 1024) throw new Exception("file too large");
+            in = c.getInputStream();
+            fo = new FileOutputStream(out);
             byte[] b = new byte[16384];
             long done = 0;
             int n;
@@ -78,10 +86,12 @@ final class Net {
                 if (p != null && total > 0) p.onProgress((int) (done * 100 / total));
             }
             fo.flush();
-            fo.close();
-            in.close();
+            complete = true;
         } finally {
+            try { if (fo != null) fo.close(); } catch (Throwable e) { }
+            try { if (in != null) in.close(); } catch (Throwable e) { }
             c.disconnect();
+            if (!complete) { try { out.delete(); } catch (Throwable e) { } }
         }
     }
 

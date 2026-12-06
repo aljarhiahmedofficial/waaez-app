@@ -56,6 +56,17 @@ public class AdhkarAudioService extends Service {
 
     @Override public IBinder onBind(Intent i) { return null; }
 
+    /** Foreground notification, then straight out: only used on a path that will not play anything. */
+    private void postAndStop() {
+        try {
+            Notification n = Notif.builder(this, Notif.CH_ADHAN)
+                .setContentTitle(Lang.t("tile_adhkar")).build();
+            if (Build.VERSION.SDK_INT >= 29) startForeground(Media.NID_ADHKAR, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            else startForeground(Media.NID_ADHKAR, n);
+        } catch (Throwable e) { }
+        stopAll();
+    }
+
     @Override public int onStartCommand(Intent in, int flags, int startId) {
         Lang.init(this);
         Notif.ensureChannels(this);
@@ -70,7 +81,10 @@ public class AdhkarAudioService extends Service {
         Adhkar.Cat cat = null;
         List<Adhkar.Cat> all = Adhkar.all(this);
         for (Adhkar.Cat c : all) if (c.id.equals(catId)) cat = c;
-        if (cat == null) { stopAll(); return START_NOT_STICKY; }
+        // an alarm can arrive for a set that no longer exists (or with no extra at all). The service was
+        // started with startForegroundService, so it must post a foreground notification before it goes:
+        // returning without one makes the system kill the process.
+        if (cat == null) { postAndStop(); return START_NOT_STICKY; }
 
         curId = cat.id;
         curTitle = cat.title();

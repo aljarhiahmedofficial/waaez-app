@@ -57,10 +57,6 @@ public class SettingsActivity extends BaseActivity {
         });
         col.addView(r3);
 
-        LinearLayout rFast = U.row(this, Lang.t("fast_settings"), null);
-        rFast.setOnClickListener(v -> startActivity(new Intent(this, FastingActivity.class)));
-        col.addView(rFast);
-
         col.addView(section(Lang.t("set_adhan")));
         for (int i = 0; i < 6; i++) {
             final int idx = i;
@@ -77,14 +73,6 @@ public class SettingsActivity extends BaseActivity {
         TextView flipNote = U.tv(this, Lang.t("set_flip_note"), 12, U.GRAY, U.plex(this));
         flipNote.setPadding(U.dp(this, 8), 0, U.dp(this, 8), U.dp(this, 4));
         col.addView(flipNote);
-
-        Switch volStop = new Switch(this);
-        volStop.setChecked(Store.b(this, "vol_stop", true));
-        volStop.setOnCheckedChangeListener((v, c) -> Store.put(this, "vol_stop", c));
-        col.addView(U.row(this, Lang.t("set_vol_stop"), volStop));
-        TextView volNote = U.tv(this, Lang.t("set_vol_stop_note"), 12, U.GRAY, U.plex(this));
-        volNote.setPadding(U.dp(this, 8), 0, U.dp(this, 8), U.dp(this, 4));
-        col.addView(volNote);
 
         col.addView(section(Lang.t("tile_adhkar")));
         LinearLayout rAdh = U.row(this, Lang.t("adhkar_settings"), null);

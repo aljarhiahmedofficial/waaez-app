@@ -9,20 +9,37 @@ import android.content.Intent;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 
 final class Notif {
-    static final String CH_ADHAN = "adhan_silent", CH_REM = "reminder", CH_PRE = "pre_reminder";
+    static final String CH_ADHAN = "adhan_silent", CH_PRE = "pre_reminder";
     /** The daily "a new version is available" notification. Silent: it is information, not a reminder. */
     static final String CH_UPD = "updates";
-    /** The evening fasting reminder. Keeps the system's default notification sound. */
-    static final String CH_FAST = "fasting";
     /**
      * A channel stores its sound as android.resource://<pkg>/<numeric id>, and those numeric ids move
      * whenever bundled files are added or removed. A channel created by an older build can therefore end
      * up playing a different file after an update, and its sound cannot be changed afterwards. Every
      * sound-bearing channel id carries this version so a new build gets a fresh channel.
      */
-    static final String CH_VER = "v15";
+    static final String CH_VER = "v16";
+    /**
+     * The reminders that make a sound. Their ids carry CH_VER for the same reason, and one more: v16 moved
+     * every reminder sound onto the media stream, which is the stream the hardware volume keys adjust, so
+     * the sound and attributes of the old channels can no longer be used.
+     */
+    static final String CH_REM = "reminder_" + CH_VER;
+    /** The evening fasting reminder: "غدًا صيام الاثنين". */
+    static final String CH_FAST = "fasting_" + CH_VER;
+
+    /**
+     * Reminder sounds play on the media stream (USAGE_MEDIA), not the notification stream: that is the
+     * stream the phone's volume buttons adjust, so pressing volume down while a reminder sounds turns it
+     * down. The system default notification sound is kept, so nothing sounds different by default.
+     */
+    static AudioAttributes soundAttrs() {
+        return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+    }
     /** The bundled pre-prayer reminder recording (res/raw/pre_reminder.wav). */
     static final String PRE_RAW = "pre_reminder";
     /** The bundled birds-at-dawn recording played at sunrise (res/raw/sunrise_birds.m4a). */
@@ -47,8 +64,7 @@ final class Notif {
                 NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
                 NotificationChannel ch = new NotificationChannel(id, Lang.t("ch_sal"), NotificationManager.IMPORTANCE_DEFAULT);
                 if (raw != 0) {
-                    ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw),
-                        new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+                    ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw), soundAttrs());
                 } else {
                     ch.setSound(null, null);
                 }
@@ -67,11 +83,13 @@ final class Notif {
             a.enableVibration(false);
             nm.createNotificationChannel(a);
             NotificationChannel r = new NotificationChannel(CH_REM, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
+            r.setSound(Settings.System.DEFAULT_NOTIFICATION_URI, soundAttrs());
             nm.createNotificationChannel(r);
             NotificationChannel up = new NotificationChannel(CH_UPD, Lang.t("ch_upd"), NotificationManager.IMPORTANCE_DEFAULT);
             up.setSound(null, null);
             nm.createNotificationChannel(up);
             NotificationChannel fast = new NotificationChannel(CH_FAST, Lang.t("ch_fast"), NotificationManager.IMPORTANCE_DEFAULT);
+            fast.setSound(Settings.System.DEFAULT_NOTIFICATION_URI, soundAttrs());
             nm.createNotificationChannel(fast);
             // the pre-prayer reminder carries its own sound from the player, so the channel stays silent
             NotificationChannel pre = new NotificationChannel(CH_PRE, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
@@ -84,7 +102,8 @@ final class Notif {
                 String oid = old.getId();
                 boolean ours = oid.startsWith("salawat_") || oid.startsWith("pre_fb_") || oid.startsWith("adhan_fb_")
                     || oid.startsWith("sunrise_") || oid.startsWith("iqama_") || oid.startsWith("short_");
-                if (ours && !oid.endsWith("_" + CH_VER)) {
+                boolean legacy = "reminder".equals(oid) || "fasting".equals(oid);
+                if (legacy || (ours && !oid.endsWith("_" + CH_VER))) {
                     try { nm.deleteNotificationChannel(oid); } catch (Throwable e2) { }
                 }
             }

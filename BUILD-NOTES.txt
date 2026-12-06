@@ -338,30 +338,62 @@ one above and the tag-pinned one, https://github.com/aljarhiahmedofficial/waaez-
 The in-app updater reads the asset URL from the latest-release API, so the constant name changes nothing for it.
 
 == v16 ==
-Version: versionCode 16 / versionName 1.1 (the visible version now reads 1.1, as asked; versionCode keeps
-increasing so the update installs over 15). Same package com.waaez, same keystore.
+Version: versionCode 16 / versionName 1.1 (the visible version now reads 1.1; versionCode keeps increasing
+so the update installs over 15). Same package com.waaez, same keystore.
+
+Fasting reminder (always on, no settings screen):
+- It fires the evening before, five minutes after the Maghrib the app already computes, and says which
+  voluntary fast is tomorrow: "غدًا صيام الاثنين", "غدًا صيام الأيام البيض (١٣ رجب)". Two fasts on the same
+  day are joined with "و". No location means no Maghrib time, so it falls back to 20:00 local.
+- Days covered: Monday and Thursday; the white days 13, 14 and 15 of every Hijri month; تاسوعاء (9 محرم);
+  عاشوراء (10 محرم); يوم عرفة (9 ذو الحجة); the first nine days of ذو الحجة (1-8 announced, 9 as عرفة); the six
+  days of شوال (2-7). No reminder for Ramadan, the two Eids, or the days of Tashreeq (10-13 ذو الحجة).
+- There is no switch, no category list and no time picker anywhere in the app. The reminder is part of
+  Scheduler.scheduleEverything(), so a boot, an app update, a clock or timezone change and the six-hour
+  watchdog all rebuild it; FastingReceiver schedules the next evening after each fire. Notification
+  channel "fasting_v16", id 600.
+- The evening reminder keeps the system's default notification sound, but the channel now plays it on the
+  media stream (see below), so the volume keys control it.
+
 Hijri calendar: new Hijri.java holds the Umm al-Qura (KACST) month lengths for 1435-1475 AH (4 Nov 2013 to
 about 2053) as a 492-character table ('9' = 29 days, '0' = 30) anchored at 1 Muharram 1435 = epoch day
 16013, and turns a Gregorian day into a Hijri one by walking the table. No floating point, no network.
-Astro.hijri() now delegates to it; the old arithmetic (Kuwaiti) routine is kept as Astro.tabular() only for
-dates outside the table. Checked three ways: (a) the table in the built file re-decoded and compared with
-the generated one, identical; (b) every day from 2024-01-01 to 2030-12-31 (2557 days) converted and
-compared with the Umm al-Qura reference converter, 0 mismatches; (c) four dates checked against
-api.aladhan.com, which uses Umm al-Qura: 5 Jul 2025 = 10 Muharram 1447, 26 May 2026 = 9 Dhu al-Hijjah
-1447, 18 Feb 2026 = 1 Ramadan 1447, 20 Mar 2026 = 1 Shawwal 1447, 26 Jun 2025 = 1 Muharram 1447.
-The old build shipped a "+1 day" Hijri adjustment to paper over the arithmetic routine; Umm al-Qura needs
-no such offset, so Store.migrateHijri() sets "hadj" to 0 once on an install that still carries the old
-default of 1. The manual adjustment stays in the settings for a local sighting.
-Fasting reminder: new Fasting.java, FastingReceiver and FastingActivity (Settings -> تذكير الصيام).
-Categories: Monday/Thursday, the white days 13-15 of each Hijri month, and "other" = Tasua (9 Muharram),
-Ashura (10 Muharram), Arafah (9 Dhu al-Hijjah), the first nine days of Dhu al-Hijjah (1-8 announced, 9 as
-Arafah) and the six days of Shawwal (2-7). No reminder for Ramadan, the two Eids or the days of Tashreeq
-(10-13 Dhu al-Hijjah). Two fasts on one day are joined: "غدًا صيام الاثنين وصيام الأيام البيض (١٣ رجب)".
-Reminder time: after Maghrib +5 min (default), after Maghrib +30, or a fixed 8, 9 or 10 PM.
-Scheduling: Scheduler.scheduleFasting() uses the same exact-alarm helper as the other reminders, is called
-from scheduleEverything() so a boot, an app update, the clock/timezone change and the 6-hour watchdog all
-rebuild it, and FastingReceiver schedules the next evening after it fires. If a chosen time lands after
-midnight the receiver announces the fast of the day that has just started. Notification channel "fasting",
-IMPORTANCE_DEFAULT with the system's default sound, id 600.
-The screen also shows today's Hijri date and what tomorrow's reminder will say, so the settings can be
-checked without waiting for the evening.
+Astro.hijri() now delegates to it; the old arithmetic routine is kept as Astro.tabular() for dates outside
+the table. Verified three ways: the table decoded from the built file matches the generated one; every day
+from 2024-01-01 to 2030-12-31 (2557 days) matches an independent Umm al-Qura converter with 0 mismatches;
+and 5 Jul 2025 = 10 Muharram 1447, 26 May 2026 = 9 Dhu al-Hijjah 1447, 18 Feb 2026 = 1 Ramadan 1447,
+20 Mar 2026 = 1 Shawwal 1447 match api.aladhan.com. Old installs that still carry the "+1 day" adjustment
+get it switched off once (Store.migrateHijri), because Umm al-Qura needs no offset.
+
+Sound and the volume keys:
+- The adhan, the iqama, the pre-prayer clip, the sunrise clip, the dua and the reminder sounds now play on
+  the media stream (AudioAttributes USAGE_MEDIA), which is the stream the hardware volume keys adjust, so
+  pressing volume down while the adhan plays turns it down instead of doing nothing. Nothing sounds
+  different by default: the app's own volume setting and the phone's media volume both apply.
+- The player asks for audio focus (AUDIOFOCUS_GAIN_TRANSIENT), so the adhan pauses other audio and a
+  phone call can stop it.
+- Do Not Disturb: the normal modes do not mute media, so the adhan still plays. "Alarms only" and "Total
+  silence" do mute media, and the adhan has to be heard then, so in exactly those two modes the player
+  asks for the alarm stream instead (USAGE_ALARM), which those modes let through. That is the only case
+  where the volume keys adjust the alarm volume.
+- The full-screen adhan no longer swallows the volume keys (the old "a volume key stops the adhan" switch
+  is gone), so the keys always change the volume.
+- Reminder channels that carry a sound (prayer reminders, salawat, fasting) are versioned v16 and play on
+  the media stream too; the old channels are deleted on first run.
+
+Review pass (fixes made in this build):
+- AdhanService prepared the media on the main thread; a large downloaded adhan on slow storage could block
+  it for seconds. It now prepares asynchronously.
+- The iqama notification played its own channel sound on top of the player, so the iqama was heard twice.
+  It is now silent whenever the player is sounding.
+- The update download took the asset name from the network and used it as a file name; it is now reduced to
+  a plain .apk name inside the app's own updates folder, and any older file there is deleted first.
+- Net.download() leaked its streams on an error and left a half-written APK behind for the installer. It now
+  closes both streams, deletes the partial file, and refuses a file over 300 MB.
+- AdhkarAudioService could be started as a foreground service and return without calling startForeground
+  when an alarm pointed at a set that no longer exists; on Android 8+ the system kills the process for
+  that. It now posts the foreground notification before it stops.
+- Scheduler.scheduleAll() lost every remaining alarm of the day if the prayer-time calculation threw; each
+  day is now guarded separately.
+- The city list parsed its own literals without a guard, so one malformed line could crash the location
+  picker; a bad line is now skipped.

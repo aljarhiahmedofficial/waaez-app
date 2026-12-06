@@ -32,7 +32,9 @@ public class AlarmReceiver extends BroadcastReceiver {
                 }
             } else if (type == 2) {
                 boolean ok = startPlayer(c, 2, idx);
-                Notification n = Notif.builder(c, ok ? Notif.CH_REM : Notif.iqamaChannel(c))
+                // when the player is sounding the iqama the notification must stay silent, or the channel
+                // sound plays over it; the sound-bearing channel is only the fallback
+                Notification n = Notif.builder(c, ok ? Notif.CH_ADHAN : Notif.iqamaChannel(c))
                     .setContentTitle(Lang.t("iqama_body") + pname)
                     .setContentText(pname).build();
                 Notif.show(c, 200 + idx, n);

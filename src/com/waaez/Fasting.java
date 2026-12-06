@@ -20,9 +20,6 @@ import java.util.TimeZone;
  * (10-13 ذو الحجة), where fasting is not allowed.
  */
 final class Fasting {
-    static final int TIME_AFTER_MAGHRIB = 0, TIME_AFTER_MAGHRIB_30 = 1, TIME_20 = 2, TIME_21 = 3, TIME_22 = 4;
-    static final int[] TIMES = {TIME_AFTER_MAGHRIB, TIME_AFTER_MAGHRIB_30, TIME_20, TIME_21, TIME_22};
-
     private Fasting() { }
 
     /** Epoch day (UTC days since 1970-01-01) of the local calendar day in {@code local}. */
@@ -41,8 +38,8 @@ final class Fasting {
     }
 
     /**
-     * Labels of the voluntary fasts on that day, for the categories the user left on. Empty when there is
-     * none, or when fasting that day is not allowed.
+     * Labels of the voluntary fasts on that day. Empty when there is none, or when fasting that day is
+     * not allowed. Every category is always on: the reminder has no settings screen.
      *
      * @param dowMonday the day of week as java.util.Calendar.DAY_OF_WEEK (SUNDAY = 1 ... SATURDAY = 7)
      */
@@ -55,20 +52,16 @@ final class Fasting {
         if (forbidden) return out;
 
         if (!ramadan) {
-            if (Store.b(c, "fast_mon_thu", true)) {
-                if (dowMonday == Calendar.MONDAY) out.add(Lang.t("fast_mon"));
-                else if (dowMonday == Calendar.THURSDAY) out.add(Lang.t("fast_thu"));
-            }
-            if (Store.b(c, "fast_white", true) && hd >= 13 && hd <= 15) {
+            if (dowMonday == Calendar.MONDAY) out.add(Lang.t("fast_mon"));
+            else if (dowMonday == Calendar.THURSDAY) out.add(Lang.t("fast_thu"));
+            if (hd >= 13 && hd <= 15) {
                 out.add(Lang.t("fast_white") + " (" + Lang.num(hd) + " " + monthName(hm) + ")");
             }
-            if (Store.b(c, "fast_other", true)) {
-                if (hm == 1 && hd == 9) out.add(Lang.t("fast_tasua"));
-                else if (hm == 1 && hd == 10) out.add(Lang.t("fast_ashura"));
-                else if (hm == 12 && hd == 9) out.add(Lang.t("fast_arafah"));
-                else if (hm == 12 && hd >= 1 && hd <= 8) out.add(Lang.t("fast_dhulhijjah"));
-                else if (hm == 10 && hd >= 2 && hd <= 7) out.add(Lang.t("fast_shawwal"));
-            }
+            if (hm == 1 && hd == 9) out.add(Lang.t("fast_tasua"));
+            else if (hm == 1 && hd == 10) out.add(Lang.t("fast_ashura"));
+            else if (hm == 12 && hd == 9) out.add(Lang.t("fast_arafah"));
+            else if (hm == 12 && hd >= 1 && hd <= 8) out.add(Lang.t("fast_dhulhijjah"));
+            else if (hm == 10 && hd >= 2 && hd <= 7) out.add(Lang.t("fast_shawwal"));
         }
         return out;
     }

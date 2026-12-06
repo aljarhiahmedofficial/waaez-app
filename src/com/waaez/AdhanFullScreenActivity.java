@@ -6,7 +6,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.KeyEvent;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -89,18 +88,6 @@ public class AdhanFullScreenActivity extends Activity {
 
         root.addView(col, new FrameLayout.LayoutParams(U.MATCH, U.MATCH));
         setContentView(root);
-    }
-
-    /** A volume key press stops the adhan while this screen is up (unless he turned that off). */
-    @Override public boolean dispatchKeyEvent(KeyEvent ev) {
-        int k = ev.getKeyCode();
-        boolean vol = k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN
-            || k == KeyEvent.KEYCODE_VOLUME_MUTE;
-        if (vol && ev.getAction() == KeyEvent.ACTION_DOWN && Store.b(this, "vol_stop", true)) {
-            stopAdhan();
-            return true;
-        }
-        return super.dispatchKeyEvent(ev);
     }
 
     private void stopAdhan() {

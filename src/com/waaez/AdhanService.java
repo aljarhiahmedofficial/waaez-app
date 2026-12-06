@@ -1,6 +1,7 @@
 package com.waaez;
 
 import android.app.Notification;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
@@ -12,6 +13,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Handler;
@@ -22,10 +24,20 @@ import android.os.SystemClock;
 
 import java.io.File;
 
-/** Foreground player: plays adhan / dua / iqama at the user's chosen volume on the alarm stream. */
+/**
+ * Foreground player: plays adhan / dua / iqama / the reminder clips at the user's chosen volume.
+ *
+ * The sound goes out on the media stream (USAGE_MEDIA), which is the stream the hardware volume keys
+ * adjust, so pressing volume down while the adhan plays turns it down. Media is not muted by the normal
+ * Do Not Disturb modes, but "Alarms only" and "Total silence" do silence it, and the adhan has to be
+ * heard then: in those two modes the player asks for the alarm stream instead, which those modes let
+ * through. That is the one case where the volume keys adjust the alarm volume.
+ */
 public class AdhanService extends Service {
     private static final int NID = 77;
     private MediaPlayer mp;
+    private AudioManager am;
+    private AudioManager.OnAudioFocusChangeListener focus;
     private PowerManager.WakeLock wl;
     private final Handler h = new Handler(Looper.getMainLooper());
     private int kind, idx;
@@ -90,6 +102,7 @@ public class AdhanService extends Service {
             wl.acquire(7 * 60000L);
         } catch (Throwable e) { }
         h.postDelayed(this::stopAll, 7 * 60000L);
+        requestFocus();
         if (kind == 2) play("iqama_sound");
         else if (kind == 3) play(Notif.PRE_RAW);
         else if (kind == 4) play(Notif.SUN_RAW);
@@ -98,6 +111,44 @@ public class AdhanService extends Service {
         if (kind == 0) openFullScreen();
         registerFlip();
         return START_NOT_STICKY;
+    }
+
+    /** True when Do Not Disturb is set to a mode that silences media. */
+    private boolean dndSilencesMedia() {
+        try {
+            if (Build.VERSION.SDK_INT < 23) return false;
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return false;
+            int f = nm.getCurrentInterruptionFilter();
+            return f == NotificationManager.INTERRUPTION_FILTER_ALARMS
+                || f == NotificationManager.INTERRUPTION_FILTER_NONE;
+        } catch (Throwable e) { return false; }
+    }
+
+    private AudioAttributes attrs() {
+        return new AudioAttributes.Builder()
+            .setUsage(dndSilencesMedia() ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
+    }
+
+    /** Audio focus, so the adhan pauses whatever else is playing and a phone call can stop it. */
+    private void requestFocus() {
+        try {
+            am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            focus = f -> {
+                if (f == AudioManager.AUDIOFOCUS_LOSS) {
+                    try { h.post(AdhanService.this::stopAll); } catch (Throwable e) { }
+                }
+            };
+            am.requestAudioFocus(focus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+        } catch (Throwable e) { }
+    }
+
+    private void abandonFocus() {
+        try { if (am != null && focus != null) am.abandonAudioFocus(focus); } catch (Throwable e) { }
+        am = null;
+        focus = null;
     }
 
     /** Bundled recording, looked up by res/raw name (used for the dua after the adhan). */
@@ -122,15 +173,9 @@ public class AdhanService extends Service {
         try {
             release();
             mp = new MediaPlayer();
-            mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            mp.setAudioAttributes(attrs());
             mp.setDataSource(f.getAbsolutePath());
-            mp.setVolume(vol, vol);
-            mp.setOnCompletionListener(m -> done());
-            mp.setOnErrorListener((m, w, e) -> { done(); return true; });
-            mp.prepare();
-            mp.start();
-            playing = true;
+            prepareAndPlay();
         } catch (Throwable e) {
             done();
         }
@@ -140,19 +185,34 @@ public class AdhanService extends Service {
         try {
             release();
             mp = new MediaPlayer();
-            mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            mp.setAudioAttributes(attrs());
             mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
             afd.close();
-            mp.setVolume(vol, vol);
-            mp.setOnCompletionListener(m -> done());
-            mp.setOnErrorListener((m, w, e) -> { done(); return true; });
-            mp.prepare();
-            mp.start();
-            playing = true;
+            prepareAndPlay();
         } catch (Throwable e) {
             done();
         }
+    }
+
+    /**
+     * Prepares off the service thread: a downloaded adhan on slow storage can take seconds to open, and a
+     * blocking prepare() on the main thread is an ANR waiting to happen.
+     */
+    private void prepareAndPlay() {
+        final MediaPlayer p = mp;
+        p.setVolume(vol, vol);
+        p.setOnCompletionListener(m -> done());
+        p.setOnErrorListener((m, w, e) -> { done(); return true; });
+        p.setOnPreparedListener(m -> {
+            try {
+                if (m != mp) return;
+                m.start();
+                playing = true;
+            } catch (Throwable e) {
+                done();
+            }
+        });
+        p.prepareAsync();
     }
 
     private void done() {
@@ -217,6 +277,7 @@ public class AdhanService extends Service {
     private void stopAll() {
         unregisterFlip();
         release();
+        abandonFocus();
         try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable e) { }
         try { stopForeground(true); } catch (Throwable e) { }
         stopSelf();

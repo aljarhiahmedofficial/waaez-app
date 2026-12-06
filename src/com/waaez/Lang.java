@@ -239,25 +239,9 @@ final class Lang {
         p("set_flip", "اقلب التليفون على وشه لإسكات الأذان", "Flip the phone face down to silence the adhan");
         p("set_flip_note", "إذا قلبت الهاتف على وجهه وهو يؤذّن يسكت فورًا، وإعادته لا تُعيد تشغيله.",
             "Turning the phone face down while the adhan plays silences it at once; turning it back does not start it again.");
-        p("set_vol_stop", "زرار الصوت يوقف الأذان", "A volume key stops the adhan");
-        p("set_vol_stop_note", "إذا ضغطت على زرار الصوت وشاشة الأذان ظاهرة، يتوقف الأذان بدل تغيير الصوت. أطفئها إذا تفضّل أن تغيّر الأزرار الصوت فقط.",
-            "While the adhan screen is up, a volume key stops the adhan instead of changing the volume. Turn this off if you would rather the keys only change the volume.");
         p("ch_adhan", "الأذان", "Adhan"); p("ch_rem", "تذكير الصلاة", "Prayer reminders"); p("ch_sal", "الصلاة على النبي", "Salawat");
         p("ch_upd", "تحديثات التطبيق", "App updates");
         p("ch_fast", "تذكير الصيام", "Fasting reminders");
-        p("fast_settings", "تذكير الصيام", "Fasting reminder");
-        p("fast_on", "تفعيل تذكير الصيام", "Turn on the fasting reminder");
-        p("fast_cats", "أنواع الصيام", "Which fasts");
-        p("fast_cat_mon", "الاثنين والخميس", "Mondays and Thursdays");
-        p("fast_cat_white", "الأيام البيض (١٣ و١٤ و١٥ من كل شهر هجري)", "White days (13, 14, 15 of each Hijri month)");
-        p("fast_cat_other", "أيام أخرى (تاسوعاء، عاشوراء، عرفة، أول تسع من ذي الحجة، ست من شوال)", "Other days (Tasua, Ashura, Arafah, the first nine of Dhu al-Hijjah, six of Shawwal)");
-        p("fast_when", "وقت التذكير", "Reminder time");
-        p("fast_time", "وقت التذكير", "Reminder time");
-        p("fast_time_0", "بعد المغرب", "After Maghrib");
-        p("fast_time_1", "بعد المغرب بنص ساعة", "30 minutes after Maghrib");
-        p("fast_time_2", "الساعة ٨ مساءً", "8 PM");
-        p("fast_time_3", "الساعة ٩ مساءً", "9 PM");
-        p("fast_time_4", "الساعة ١٠ مساءً", "10 PM");
         p("fast_mon", "صيام الاثنين", "Fasting Monday");
         p("fast_thu", "صيام الخميس", "Fasting Thursday");
         p("fast_white", "صيام الأيام البيض", "Fasting the white days");
@@ -268,11 +252,7 @@ final class Lang {
         p("fast_shawwal", "صيام ست من شوال", "Fasting one of the six days of Shawwal");
         p("fast_tomorrow", "غدًا ", "Tomorrow: ");
         p("fast_and", " و", " and ");
-        p("fast_preview", "غدًا: ", "Tomorrow: ");
-        p("fast_none", "مفيش صيام تطوعي", "no voluntary fast");
-        p("fast_off_note", "التذكير مقفول دلوقتي.", "The reminder is off right now.");
         p("fast_notif_title", "تذكير بالصيام", "Fasting reminder");
-        p("fast_note", "التذكير بييجي في الليلة اللي قبل الصيام ويقولك بكرة صيام إيه، وبيشتغل والتطبيق مقفول. محتاج إذن الإشعارات عشان تشوفه. أيام رمضان والعيدين وأيام التشريق (١٠–١٣ ذو الحجة) مش بيتبعت عنها تذكير، لأن الصيام فيها فرض أو ممنوع.", "The reminder arrives the evening before and says which fast is tomorrow. It works with the app closed and needs the notification permission. No reminder is sent for Ramadan, the two Eids or the days of Tashreeq (10-13 Dhu al-Hijjah), where fasting is obligatory or not allowed.");
         p("sal_sound_title", "صوت التذكير", "Reminder sound");
         p("sal_shuffle", "تشغيل عشوائي", "Shuffle");
         p("sal_shuffle_note", "لما التشغيل العشوائي يشتغل، كل تذكير بيشغّل مقطع مختلف من الأربعة بشكل عشوائي، ومش بيكرر نفس المقطع مرتين ورا بعض. لما تقفله بيرجع للصوت اللي اخترته.", "With shuffle on, each reminder plays a different one of the four clips at random, never the same one twice in a row. Turn it off and the sound you picked plays again.");

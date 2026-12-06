@@ -27,6 +27,8 @@ final class Scheduler {
     /** One background update check a day. */
     static final long UPDATE_EVERY_MS = 24 * 3600 * 1000L;
     static final int PREP_TIMEOUT_MS = 20000;
+    /** The evening fasting reminder fires this long after Maghrib. It is fixed: the feature has no settings. */
+    static final long FAST_AFTER_MAGHRIB_MS = 5 * 60000L;
 
     private static int flags() {
         return PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
@@ -74,7 +76,9 @@ final class Scheduler {
         if (!Store.b(c, "onboarded", false) || !Store.hasLocation(c)) return;
         long now = System.currentTimeMillis();
         for (int d = 0; d < 2; d++) {
-            long[] t = PrayerCalc.timesFor(c, d);
+            long[] t;
+            try { t = PrayerCalc.timesFor(c, d); } catch (Throwable e) { continue; }
+            if (t == null || t.length < 6) continue;
             for (int i = 0; i < 6; i++) {
                 if (t[i] <= 0 || !Store.prayerOn(c, i)) continue;
                 if (t[i] > now) set(c, am, t[i], pi(c, 0, i, d));
@@ -141,28 +145,31 @@ final class Scheduler {
         return PendingIntent.getBroadcast(c, 17000, in, flags());
     }
 
-    /** The next evening fasting reminder: shortly after Maghrib by default, or a fixed clock time. */
+    /**
+     * The next evening fasting reminder: shortly after Maghrib, from the Maghrib time the app already
+     * computes. No setting changes it. Without a saved location there is no Maghrib time, so it falls
+     * back to 20:00 local rather than firing at an arbitrary moment.
+     */
     static long fastingAt(Context c) {
         long now = System.currentTimeMillis();
-        int mode = Store.i(c, "fast_time", Fasting.TIME_AFTER_MAGHRIB);
-        if (mode == Fasting.TIME_AFTER_MAGHRIB || mode == Fasting.TIME_AFTER_MAGHRIB_30) {
-            long off = (mode == Fasting.TIME_AFTER_MAGHRIB ? 5 : 30) * 60000L;
-            long at = PrayerCalc.timesFor(c, 0)[4] + off;
+        long at = 0;
+        try {
+            long m = PrayerCalc.timesFor(c, 0)[4];
+            if (m > 0) at = m + FAST_AFTER_MAGHRIB_MS;
             if (at <= now) {
-                long t2 = PrayerCalc.timesFor(c, 1)[4];
-                if (t2 > 0) at = t2 + off;
+                long m2 = PrayerCalc.timesFor(c, 1)[4];
+                if (m2 > 0) at = m2 + FAST_AFTER_MAGHRIB_MS;
             }
-            if (at <= now) at = now + 60000L;
-            return at;
+        } catch (Throwable e) { at = 0; }
+        if (at <= now) {
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.HOUR_OF_DAY, 20);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            at = cal.getTimeInMillis();
+            if (at <= now) at += 86400000L;
         }
-        int minutes = mode == Fasting.TIME_20 ? 20 * 60 : (mode == Fasting.TIME_21 ? 21 * 60 : 22 * 60);
-        Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.HOUR_OF_DAY, minutes / 60);
-        cal.set(Calendar.MINUTE, minutes % 60);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        long at = cal.getTimeInMillis();
-        if (at <= now) at += 86400000L;
         return at;
     }
 
@@ -171,7 +178,6 @@ final class Scheduler {
         if (am == null) return;
         PendingIntent p = fastingPi(c);
         try { am.cancel(p); } catch (Throwable e) { }
-        if (!Store.b(c, "fast_on", false)) return;
         set(c, am, fastingAt(c), p);
     }
 
