@@ -415,3 +415,11 @@ Install warning work (v16, same versionCode 16 / versionName 1.1):
 - Signing: release build with the project's own keystore (alias adhan, CN=Waaez), APK Signature Scheme v1,
   v2 and v3 all verified. No debug key, no obfuscation, no third-party SDK: the app is plain Java plus its
   own resources.
+
+== القادم (النسخة اللي بعد v16 — versionCode 17 / versionName 1.2) ==
+- «تواصل معنا» في الإعدادات: صف قبل قسم التحديث (يعني فوق سطر النسخة) بأيقونة دردشة، بيفتح شات واتساب على
+  الرقم 201007923815 من خلال رابط https://wa.me/201007923815 (أرقام فقط، بدون +). الكود بيجرب تطبيق
+  واتساب الأول، بعده واتساب بزنس، بعده أي متصفح، ولو مفيش حاجة خالص بيطلع رسالة عربية واضحة بدل ما الزرار
+  يعمل لا شيء. الرقم ثابت في Contact.NUMBER، والصف مش بيظهر أصلاً لو الرقم فاضي.
+- قسم تحميل القرآن الكريم: لسه ما اتبناش، والخطة (v17 أساس المصادر والبحث، v18 التحميل، v19 المكتبة
+  والتشغيل) مكتوبة في تقرير v16.

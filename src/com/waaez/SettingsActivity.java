@@ -3,6 +3,7 @@ package com.waaez;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -102,6 +103,17 @@ public class SettingsActivity extends BaseActivity {
             startActivity(Intent.createChooser(s, Lang.t("share_via")));
         });
         col.addView(r5);
+
+        if (Contact.ready()) {
+            ImageView chat = new ImageView(this);
+            chat.setImageResource(R.drawable.ic_chat);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(U.dp(this, 22), U.dp(this, 22));
+            ilp.setMarginStart(U.dp(this, 10));
+            chat.setLayoutParams(ilp);
+            LinearLayout rContact = U.row(this, Lang.t("contact_us"), chat);
+            rContact.setOnClickListener(v -> Contact.open(this));
+            col.addView(rContact);
+        }
 
         col.addView(section(Lang.t("set_update")));
         TextView ver = U.tv(this, Lang.t("set_version") + " " + Update.ownName(this), 13, U.GRAY, U.plex(this));

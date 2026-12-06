@@ -238,6 +238,8 @@ final class Lang {
         p("set_flip", "اقلب التليفون على وشه لإسكات الأذان", "Flip the phone face down to silence the adhan");
         p("set_flip_note", "إذا قلبت الهاتف على وجهه وهو يؤذّن يسكت فورًا، وإعادته لا تُعيد تشغيله.",
             "Turning the phone face down while the adhan plays silences it at once; turning it back does not start it again.");
+        p("contact_us", "تواصل معنا", "Contact us");
+        p("contact_no_app", "مفيش واتساب ولا متصفح على الجهاز. نزّل واتساب الأول.", "No WhatsApp or browser on this phone. Install WhatsApp first.");
         p("ch_adhan", "الأذان", "Adhan"); p("ch_rem", "تذكير الصلاة", "Prayer reminders"); p("ch_sal", "الصلاة على النبي", "Salawat");
         p("ch_upd", "تحديثات التطبيق", "App updates");
         p("ch_fast", "تذكير الصيام", "Fasting reminders");
