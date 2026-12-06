@@ -6,6 +6,8 @@
         <item name="android:navigationBarColor">@color/bg2</item>
         <item name="android:colorAccent">#6DE1C4</item>
         <item name="android:textColorPrimary">#F1E9D8</item>
+        <!-- target 35 draws edge to edge on Android 15; this keeps the layout the app was designed with -->
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
     </style>
     <style name="AdhanTheme" parent="android:Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/bg</item>

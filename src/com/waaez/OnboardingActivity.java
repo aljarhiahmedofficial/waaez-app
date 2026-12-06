@@ -71,7 +71,6 @@ public class OnboardingActivity extends BaseActivity {
     }
     private boolean hasLoc() { return has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION); }
     private boolean hasNotif() { return Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS); }
-    private boolean hasOverlay() { try { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this); } catch (Throwable e) { return false; } }
     private boolean needsAlarmRow() {
         if (Build.VERSION.SDK_INT < 31) return false;
         try { return !((AlarmManager) getSystemService(Context.ALARM_SERVICE)).canScheduleExactAlarms(); } catch (Throwable e) { return false; }
@@ -107,7 +106,6 @@ public class OnboardingActivity extends BaseActivity {
             permCb = this::rerender;
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
         }));
-        col.addView(permRow(Lang.t("perm_overlay"), h, 2, hasOverlay(), () -> openSettings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)));
         if (needsAlarmRow()) {
             col.addView(permRow(Lang.t("perm_alarm"), h, 3, false, () -> openSettings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)));
         }

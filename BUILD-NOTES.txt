@@ -397,3 +397,21 @@ Review pass (fixes made in this build):
   day is now guarded separately.
 - The city list parsed its own literals without a guard, so one malformed line could crash the location
   picker; a bad line is now skipped.
+
+Install warning work (v16, same versionCode 16 / versionName 1.1):
+- targetSdkVersion and compileSdkVersion are 35 (Android 15); minSdk stays 21. The build uses the
+  android-35 platform jar. Android 15 draws apps targeting 35 edge to edge, so AppTheme carries
+  android:windowOptOutEdgeToEdgeEnforcement to keep the layout the app was designed with; older devices
+  ignore the attribute.
+- Permissions were audited against the code. Removed: SYSTEM_ALERT_WINDOW (the app never draws an overlay,
+  and the onboarding row that asked for it is gone) and ACCESS_NETWORK_STATE (nothing reads connectivity
+  state; the HTTP helper just opens a connection). Kept, each with a use in the code: location (prayer
+  times), POST_NOTIFICATIONS (reminders), USE_EXACT_ALARM + SCHEDULE_EXACT_ALARM(max 32) (the alarm chain),
+  RECEIVE_BOOT_COMPLETED (rebuild the chain after a reboot), VIBRATE (tasbeeh), WAKE_LOCK (the adhan player
+  and the audio services), FOREGROUND_SERVICE + FOREGROUND_SERVICE_MEDIA_PLAYBACK (adhan, adhkar and radio
+  players), INTERNET (update check and the Quran/adhkar downloads), USE_FULL_SCREEN_INTENT (the full-screen
+  adhan), REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (the reliability screen), REQUEST_INSTALL_PACKAGES (the
+  in-app updater launches the system installer).
+- Signing: release build with the project's own keystore (alias adhan, CN=Waaez), APK Signature Scheme v1,
+  v2 and v3 all verified. No debug key, no obfuscation, no third-party SDK: the app is plain Java plus its
+  own resources.

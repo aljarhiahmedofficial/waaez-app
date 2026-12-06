@@ -152,7 +152,6 @@ final class Lang {
         p("ob_perm_note", "تساعد هذه الأذونات على تشغيل الأذان في وقته حتى لو كان التطبيق مغلقًا. يمكنك تخطي أي إذن وتفعيله لاحقًا.", "These permissions let the adhan play on time even when the app is closed. You can skip any of them and enable it later.");
         p("perm_loc", "الموقع (لحساب المواقيت تلقائيًا)", "Location (to compute times automatically)");
         p("perm_notif", "الإشعارات (لتنبيهات الأذان)", "Notifications (for adhan alerts)");
-        p("perm_overlay", "العرض فوق التطبيقات الأخرى", "Display over other apps");
         p("perm_alarm", "المنبهات الدقيقة (لتوقيت الأذان بالثانية)", "Exact alarms (for precise adhan timing)");
         p("allow", "السماح", "Allow"); p("allowed", "مفعّل", "Enabled");
         p("continue", "متابعة", "Continue"); p("save", "حفظ", "Save"); p("cancel", "إلغاء", "Cancel");
