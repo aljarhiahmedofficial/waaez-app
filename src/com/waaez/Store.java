@@ -40,6 +40,19 @@ final class Store {
             .putBoolean("auto", auto).apply();
     }
 
+    /**
+     * The Hijri date now comes from the Umm al-Qura table, which was one day ahead of the old arithmetic
+     * routine the app used, so the old built-in "+1" adjustment is turned off once for installs that still
+     * carry it. A user who wants a manual day offset can still set one in the settings.
+     */
+    static void migrateHijri(Context c) {
+        try {
+            if (b(c, "hijri_uq", false)) return;
+            if (i(c, "hadj", 1) == 1) put(c, "hadj", 0);
+            put(c, "hijri_uq", true);
+        } catch (Throwable e) { }
+    }
+
     // per prayer settings (index 0..5, 1 = sunrise)
     static String k(int idx, String f) { return "p" + idx + "_" + f; }
     static boolean prayerOn(Context c, int i) { return b(c, k(i, "on"), i != 1); }

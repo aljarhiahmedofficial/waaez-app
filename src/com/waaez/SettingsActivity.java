@@ -57,6 +57,10 @@ public class SettingsActivity extends BaseActivity {
         });
         col.addView(r3);
 
+        LinearLayout rFast = U.row(this, Lang.t("fast_settings"), null);
+        rFast.setOnClickListener(v -> startActivity(new Intent(this, FastingActivity.class)));
+        col.addView(rFast);
+
         col.addView(section(Lang.t("set_adhan")));
         for (int i = 0; i < 6; i++) {
             final int idx = i;
@@ -127,7 +131,7 @@ public class SettingsActivity extends BaseActivity {
     private void refresh() {
         locV.setText(Store.locName(this));
         methV.setText(Astro.METHOD_NAMES[Math.max(0, Math.min(Astro.METHODS.length - 1, Store.i(this, "method", 0)))][Lang.ar() ? 0 : 1]);
-        int a = Store.i(this, "hadj", 1);
+        int a = Store.i(this, "hadj", 0);
         hijV.setText((a > 0 ? "+" : "") + Lang.num(a));
     }
 

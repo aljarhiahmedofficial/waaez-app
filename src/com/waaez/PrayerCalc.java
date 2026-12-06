@@ -86,7 +86,7 @@ final class PrayerCalc {
         Calendar cal = Calendar.getInstance(zone(c));
         Calendar u = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         u.clear(); u.set(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
-        int[] h = Astro.hijri(u.getTimeInMillis() / 86400000L, Store.i(c, "hadj", 1));
+        int[] h = Astro.hijri(u.getTimeInMillis() / 86400000L, Store.i(c, "hadj", 0));
         int wd = cal.get(Calendar.DAY_OF_WEEK) - 1;
         String mn = (Lang.ar() ? AR_H : EN_H)[Math.max(0, Math.min(11, h[1] - 1))];
         String day = (Lang.ar() ? AR_DAYS : EN_DAYS)[wd];

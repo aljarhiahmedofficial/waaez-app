@@ -14,6 +14,8 @@ final class Notif {
     static final String CH_ADHAN = "adhan_silent", CH_REM = "reminder", CH_PRE = "pre_reminder";
     /** The daily "a new version is available" notification. Silent: it is information, not a reminder. */
     static final String CH_UPD = "updates";
+    /** The evening fasting reminder. Keeps the system's default notification sound. */
+    static final String CH_FAST = "fasting";
     /**
      * A channel stores its sound as android.resource://<pkg>/<numeric id>, and those numeric ids move
      * whenever bundled files are added or removed. A channel created by an older build can therefore end
@@ -69,6 +71,8 @@ final class Notif {
             NotificationChannel up = new NotificationChannel(CH_UPD, Lang.t("ch_upd"), NotificationManager.IMPORTANCE_DEFAULT);
             up.setSound(null, null);
             nm.createNotificationChannel(up);
+            NotificationChannel fast = new NotificationChannel(CH_FAST, Lang.t("ch_fast"), NotificationManager.IMPORTANCE_DEFAULT);
+            nm.createNotificationChannel(fast);
             // the pre-prayer reminder carries its own sound from the player, so the channel stays silent
             NotificationChannel pre = new NotificationChannel(CH_PRE, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
             pre.setSound(null, null);
@@ -180,6 +184,19 @@ final class Notif {
             } catch (Throwable e) { }
         }
         return id;
+    }
+
+    /** The evening fasting reminder: "غدًا صيام الاثنين". */
+    static void fasting(Context c, String msg) {
+        try {
+            ensureChannels(c);
+            Notification n = builder(c, CH_FAST)
+                .setContentTitle(Lang.t("fast_notif_title"))
+                .setContentText(msg)
+                .setStyle(new Notification.BigTextStyle().bigText(msg))
+                .build();
+            show(c, 600, n);
+        } catch (Throwable e) { }
     }
 
     /** "A new version of واعظ is available": tapping it opens the app, which shows the update dialog. */

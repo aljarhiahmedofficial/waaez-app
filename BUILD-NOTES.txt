@@ -336,3 +336,32 @@ so https://github.com/aljarhiahmedofficial/waaez-app/releases/latest/download/wa
 share link. The tag still carries the version (v16, v17, ...). Report both links for each build: the latest
 one above and the tag-pinned one, https://github.com/aljarhiahmedofficial/waaez-app/releases/download/v16/waaez.apk.
 The in-app updater reads the asset URL from the latest-release API, so the constant name changes nothing for it.
+
+== v16 ==
+Version: versionCode 16 / versionName 1.1 (the visible version now reads 1.1, as asked; versionCode keeps
+increasing so the update installs over 15). Same package com.waaez, same keystore.
+Hijri calendar: new Hijri.java holds the Umm al-Qura (KACST) month lengths for 1435-1475 AH (4 Nov 2013 to
+about 2053) as a 492-character table ('9' = 29 days, '0' = 30) anchored at 1 Muharram 1435 = epoch day
+16013, and turns a Gregorian day into a Hijri one by walking the table. No floating point, no network.
+Astro.hijri() now delegates to it; the old arithmetic (Kuwaiti) routine is kept as Astro.tabular() only for
+dates outside the table. Checked three ways: (a) the table in the built file re-decoded and compared with
+the generated one, identical; (b) every day from 2024-01-01 to 2030-12-31 (2557 days) converted and
+compared with the Umm al-Qura reference converter, 0 mismatches; (c) four dates checked against
+api.aladhan.com, which uses Umm al-Qura: 5 Jul 2025 = 10 Muharram 1447, 26 May 2026 = 9 Dhu al-Hijjah
+1447, 18 Feb 2026 = 1 Ramadan 1447, 20 Mar 2026 = 1 Shawwal 1447, 26 Jun 2025 = 1 Muharram 1447.
+The old build shipped a "+1 day" Hijri adjustment to paper over the arithmetic routine; Umm al-Qura needs
+no such offset, so Store.migrateHijri() sets "hadj" to 0 once on an install that still carries the old
+default of 1. The manual adjustment stays in the settings for a local sighting.
+Fasting reminder: new Fasting.java, FastingReceiver and FastingActivity (Settings -> تذكير الصيام).
+Categories: Monday/Thursday, the white days 13-15 of each Hijri month, and "other" = Tasua (9 Muharram),
+Ashura (10 Muharram), Arafah (9 Dhu al-Hijjah), the first nine days of Dhu al-Hijjah (1-8 announced, 9 as
+Arafah) and the six days of Shawwal (2-7). No reminder for Ramadan, the two Eids or the days of Tashreeq
+(10-13 Dhu al-Hijjah). Two fasts on one day are joined: "غدًا صيام الاثنين وصيام الأيام البيض (١٣ رجب)".
+Reminder time: after Maghrib +5 min (default), after Maghrib +30, or a fixed 8, 9 or 10 PM.
+Scheduling: Scheduler.scheduleFasting() uses the same exact-alarm helper as the other reminders, is called
+from scheduleEverything() so a boot, an app update, the clock/timezone change and the 6-hour watchdog all
+rebuild it, and FastingReceiver schedules the next evening after it fires. If a chosen time lands after
+midnight the receiver announces the fast of the day that has just started. Notification channel "fasting",
+IMPORTANCE_DEFAULT with the system's default sound, id 600.
+The screen also shows today's Hijri date and what tomorrow's reminder will say, so the settings can be
+checked without waiting for the evening.

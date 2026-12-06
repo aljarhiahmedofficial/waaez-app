@@ -25,6 +25,7 @@ public class MainActivity extends BaseActivity {
             finish();
             return;
         }
+        try { Store.migrateHijri(this); } catch (Throwable e) { }
         build();
         try { Notif.ensureChannels(this); } catch (Throwable e) { }
         try { Scheduler.scheduleEverything(this); } catch (Throwable e) { }

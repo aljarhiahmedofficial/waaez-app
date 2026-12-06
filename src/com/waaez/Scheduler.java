@@ -135,6 +135,46 @@ final class Scheduler {
         return PendingIntent.getBroadcast(c, 16001, in, flags());
     }
 
+    private static PendingIntent fastingPi(Context c) {
+        Intent in = new Intent(c, FastingReceiver.class);
+        in.setAction("com.waaez.FASTING");
+        return PendingIntent.getBroadcast(c, 17000, in, flags());
+    }
+
+    /** The next evening fasting reminder: shortly after Maghrib by default, or a fixed clock time. */
+    static long fastingAt(Context c) {
+        long now = System.currentTimeMillis();
+        int mode = Store.i(c, "fast_time", Fasting.TIME_AFTER_MAGHRIB);
+        if (mode == Fasting.TIME_AFTER_MAGHRIB || mode == Fasting.TIME_AFTER_MAGHRIB_30) {
+            long off = (mode == Fasting.TIME_AFTER_MAGHRIB ? 5 : 30) * 60000L;
+            long at = PrayerCalc.timesFor(c, 0)[4] + off;
+            if (at <= now) {
+                long t2 = PrayerCalc.timesFor(c, 1)[4];
+                if (t2 > 0) at = t2 + off;
+            }
+            if (at <= now) at = now + 60000L;
+            return at;
+        }
+        int minutes = mode == Fasting.TIME_20 ? 20 * 60 : (mode == Fasting.TIME_21 ? 21 * 60 : 22 * 60);
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, minutes / 60);
+        cal.set(Calendar.MINUTE, minutes % 60);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        long at = cal.getTimeInMillis();
+        if (at <= now) at += 86400000L;
+        return at;
+    }
+
+    static void scheduleFasting(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent p = fastingPi(c);
+        try { am.cancel(p); } catch (Throwable e) { }
+        if (!Store.b(c, "fast_on", false)) return;
+        set(c, am, fastingAt(c), p);
+    }
+
     /**
      * The daily background update check. A launch keeps a check that is still ahead instead of pushing it
      * back 24 hours on every open, so opening the app every day cannot starve it.
@@ -161,6 +201,7 @@ final class Scheduler {
         try { scheduleMawaiz(c); } catch (Throwable e) { }
         try { scheduleWatchdog(c); } catch (Throwable e) { }
         try { scheduleUpdateCheck(c); } catch (Throwable e) { }
+        try { scheduleFasting(c); } catch (Throwable e) { }
         Store.putL(c, "sched_at", System.currentTimeMillis());
     }
 

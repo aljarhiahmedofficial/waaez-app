@@ -86,9 +86,15 @@ final class Astro {
         return new double[]{fajr, sunrise, dhuhr, asr, maghrib, isha};
     }
 
-    /** Kuwaiti (tabular) Hijri conversion from Julian day number. Returns {year, month(1-12), day}. */
-    static int[] hijri(long epochDay, int adjust) {
-        long jd = epochDay + 2440588L + adjust;
+    /** Umm al-Qura Hijri date for an epoch day (UTC days since 1970-01-01) plus the user's day offset. */
+    static int[] hijri(long epochDay, int adjust) { return Hijri.of(epochDay, adjust); }
+
+    /**
+     * Kuwaiti (tabular, arithmetic) Hijri conversion from the Julian day number. Only used for dates
+     * outside the Umm al-Qura table in Hijri.java, so the app still answers instead of failing.
+     */
+    static int[] tabular(long epochDay) {
+        long jd = epochDay + 2440588L;
         long l = jd - 1948440 + 10632;
         long n = (l - 1) / 10631;
         l = l - 10631 * n + 354;
