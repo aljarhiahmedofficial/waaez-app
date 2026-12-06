@@ -175,6 +175,11 @@ public class QuranDlService extends Service {
             item.size = out.length();
             item.state = "done";
             QuranDl.put(this, item);
+            // the same file also lands where the phone's own apps can see it
+            try {
+                String copy = Device.export(this, out, QuranDl.exportName(item), item.mime);
+                if (copy.length() > 0) { item.device = copy; QuranDl.put(this, item); }
+            } catch (Throwable t) { }
             return true;
         } catch (Throwable e) {
             return false;

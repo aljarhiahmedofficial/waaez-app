@@ -7,6 +7,7 @@ import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,8 +17,8 @@ public class QuranSetActivity extends BaseActivity {
     private final List<QuranSources.Item> items = new ArrayList<>();
     private LinearLayout list;
     private TextView meta;
-    private TextView all;
-    private long total = -1;
+    private TextView total;
+    private long bytes = -1;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -32,11 +33,20 @@ public class QuranSetActivity extends BaseActivity {
         LinearLayout col = page(true);
         header(col, set.reciter == null ? "" : set.reciter);
 
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(U.shape(this, U.CARD, 16, U.WHITE_LINE, 1));
+        int p = U.dp(this, 14);
+        card.setPadding(p, p, p, p);
         meta = U.tv(this, Lang.t("qdl_loading"), 13, U.GRAY, U.plex(this));
-        meta.setLineSpacing(0, 1.35f);
-        col.addView(meta, U.lpm(this, U.MATCH, U.WRAP, 4, 2, 4, 10));
+        meta.setLineSpacing(0, 1.4f);
+        card.addView(meta);
+        total = U.tv(this, "", 15, U.GOLD, U.plexMed(this));
+        total.setPadding(0, U.dp(this, 8), 0, 0);
+        card.addView(total);
+        col.addView(card, U.lpm(this, U.MATCH, U.WRAP, 0, 2, 0, 10));
 
-        all = U.tv(this, Lang.t("qdl_dl_all"), 16, 0xFF090B10, U.plexMed(this));
+        TextView all = U.tv(this, Lang.t("qdl_dl_all"), 16, 0xFF090B10, U.plexMed(this));
         all.setGravity(Gravity.CENTER);
         all.setPadding(0, U.dp(this, 14), 0, U.dp(this, 14));
         all.setBackground(U.shape(this, U.MINT, 16, 0, 0));
@@ -52,7 +62,7 @@ public class QuranSetActivity extends BaseActivity {
 
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        col.addView(list, U.lpm(this, U.MATCH, U.WRAP, 0, 8, 0, 0));
+        col.addView(list, U.lpm(this, U.MATCH, U.WRAP, 0, 10, 0, 0));
 
         load();
     }
@@ -67,6 +77,7 @@ public class QuranSetActivity extends BaseActivity {
                 items.clear();
                 items.addAll(fi);
                 if (items.isEmpty()) { meta.setText(Lang.t("qdl_failed")); return; }
+                renderMeta();
                 render();
                 measure();
             });
@@ -85,13 +96,13 @@ public class QuranSetActivity extends BaseActivity {
                 if (it.size > 0) sum += it.size; else allKnown = false;
                 if (it.n % 12 == 0) {
                     final long s = sum;
-                    runOnUiThread(() -> { if (!isFinishing()) { total = s; renderMeta(); } });
+                    runOnUiThread(() -> { if (!isFinishing()) { bytes = s; renderMeta(); } });
                 }
             }
             final long s = allKnown ? sum : -1;
             runOnUiThread(() -> {
                 if (isFinishing()) return;
-                total = s;
+                bytes = s;
                 renderMeta();
                 render();
             });
@@ -104,10 +115,13 @@ public class QuranSetActivity extends BaseActivity {
         sb.append(QuranSources.sourceName(set.source));
         if (set.surahCount > 0) sb.append(" · ").append(Lang.num(set.surahCount)).append(" ").append(Lang.t("qdl_surahs"));
         if (set.bitrate > 0) sb.append(" · ").append(Lang.num(set.bitrate)).append(" kbps");
-        if (total > 0) sb.append("\n").append(Lang.t("qdl_total")).append(" ").append(QuranDl.size(total));
-        else sb.append("\n").append(Lang.t("qdl_measuring"));
-        if (set.title != null && set.title.length() > 0) sb.append("\n").append(set.title);
+        if (set.title != null && set.title.length() > 0 && !"archive.org".equals(set.title)) {
+            sb.append("\n").append(set.title);
+        }
         meta.setText(sb.toString());
+        if (total == null) return;
+        if (bytes > 0) total.setText(Lang.t("qdl_total") + " " + QuranDl.size(bytes));
+        else total.setText(Lang.t("qdl_measuring"));
     }
 
     private void render() {
@@ -115,36 +129,64 @@ public class QuranSetActivity extends BaseActivity {
         list.removeAllViews();
         List<QuranDl.E> saved = QuranDl.all(this);
         for (QuranSources.Item it : items) {
-            LinearLayout r = new LinearLayout(this);
-            r.setOrientation(LinearLayout.HORIZONTAL);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setBackground(U.shape(this, U.CARD, 14, U.WHITE_LINE, 1));
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(U.shape(this, U.CARD, 14, U.WHITE_LINE, 1));
             int p = U.dp(this, 12);
-            r.setPadding(p, p, p, p);
+            card.setPadding(p, p, p, p);
+
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+
+            TextView num = U.tv(this, Lang.num(it.n), 12, U.GOLD, U.plexMed(this));
+            num.setPadding(0, 0, U.dp(this, 8), 0);
+            top.addView(num);
+
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
             texts.addView(U.tv(this, it.label, 15, U.CREAM, U.plex(this)));
             QuranDl.E e = QuranDl.find(saved, set.key(), it.n);
             String sub = it.size > 0 ? QuranDl.size(it.size) : Lang.t("qdl_size_unknown");
-            if (e != null && "done".equals(e.state)) sub = QuranDl.size(new java.io.File(e.path).length()) + " · " + Lang.t("qdl_saved");
+            if (e != null && "done".equals(e.state)) sub = QuranDl.size(new File(e.path).length()) + " · " + Lang.t("qdl_saved");
             else if (e != null && "queued".equals(e.state)) sub = Lang.t("qdl_queued");
             else if (e != null && "downloading".equals(e.state)) sub = Lang.t("qdl_downloading");
             else if (e != null && "error".equals(e.state)) sub = Lang.t("qdl_error");
             TextView s2 = U.tv(this, sub, 12, U.GRAY, U.plex(this));
             s2.setPadding(0, U.dp(this, 4), 0, 0);
             texts.addView(s2);
-            r.addView(texts, new LinearLayout.LayoutParams(0, U.WRAP, 1f));
+            top.addView(texts, new LinearLayout.LayoutParams(0, U.WRAP, 1f));
+
             final QuranSources.Item fit = it;
             final QuranDl.E fe = e;
-            TextView act = U.tv(this, fe != null && "done".equals(fe.state) ? Lang.t("play") : Lang.t("qdl_download"),
-                13, U.MINT, U.plexMed(this));
+            boolean done = fe != null && "done".equals(fe.state);
+            TextView act = U.tv(this, done ? Lang.t("play") : Lang.t("qdl_download"), 13,
+                done ? U.MINT : U.GOLD, U.plexMed(this));
             act.setPadding(U.dp(this, 10), U.dp(this, 6), U.dp(this, 10), U.dp(this, 6));
             act.setOnClickListener(v -> {
-                if (fe != null && "done".equals(fe.state)) { QuranPlayService.play(this, fe); return; }
+                QuranDl.E now = QuranDl.find(QuranDl.all(this), set.key(), fit.n);
+                if (now != null && "done".equals(now.state)) { QuranPlayService.play(this, now); return; }
                 queue(fit);
             });
-            r.addView(act);
-            list.addView(r, U.lpm(this, U.MATCH, U.WRAP, 0, 4, 0, 4));
+            top.addView(act);
+            card.addView(top);
+
+            if (done) {
+                LinearLayout more = new LinearLayout(this);
+                more.setOrientation(LinearLayout.HORIZONTAL);
+                more.setPadding(0, U.dp(this, 8), 0, 0);
+                TextView share = U.tv(this, Lang.t("qdl_share"), 12, U.GRAY, U.plexMed(this));
+                share.setPadding(U.dp(this, 9), U.dp(this, 5), U.dp(this, 9), U.dp(this, 5));
+                share.setOnClickListener(v -> {
+                    Intent i = Device.share(this, new File(fe.path), fe.mime);
+                    if (i == null) return;
+                    try { startActivity(Intent.createChooser(i, Lang.t("qdl_share_title"))); } catch (Throwable t) { }
+                });
+                more.addView(share);
+                card.addView(more);
+            }
+
+            list.addView(card, U.lpm(this, U.MATCH, U.WRAP, 0, 4, 0, 4));
         }
     }
 
@@ -158,6 +200,8 @@ public class QuranSetActivity extends BaseActivity {
         e.n = it.n;
         e.size = it.size;
         e.state = "queued";
+        e.kind = "audio";
+        e.mime = "audio/mpeg";
         return e;
     }
 

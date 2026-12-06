@@ -19,6 +19,11 @@ final class QuranDl {
         int n;
         long size = -1, bytes;
         String state = "queued";   // queued | downloading | paused | done | error
+        String kind = "audio";     // audio | image
+        String mime = "audio/mpeg";
+        String device = "";        // the copy in Music/واعظ or Pictures/واعظ, when one was made
+
+        boolean image() { return "image".equals(kind); }
 
         boolean done() { return "done".equals(state) && path.length() > 0 && new File(path).isFile(); }
     }
@@ -60,6 +65,9 @@ final class QuranDl {
                 e.size = o.optLong("size", -1);
                 e.bytes = o.optLong("bytes", 0);
                 e.state = o.optString("state", "queued");
+                e.kind = o.optString("kind", "audio");
+                e.mime = o.optString("mime", "audio/mpeg");
+                e.device = o.optString("device", "");
                 out.add(e);
             }
         } catch (Throwable e) { }
@@ -81,10 +89,57 @@ final class QuranDl {
                 o.put("size", e.size);
                 o.put("bytes", e.bytes);
                 o.put("state", e.state);
+                o.put("kind", e.kind);
+                o.put("mime", e.mime);
+                o.put("device", e.device);
                 a.put(o);
             } catch (Throwable t) { }
         }
         Store.put(c, "qdl", a.toString());
+    }
+
+    /** The file name used for the copy the phone's own apps see. */
+    static String exportName(E e) {
+        return Device.nameFor(e.reciter, e.label, e.mime);
+    }
+
+    /** Records the copy made in Music/واعظ or Pictures/واعظ. */
+    static synchronized void setDevice(Context c, String setKey, int n, String uri) {
+        List<E> list = all(c);
+        E e = find(list, setKey, n);
+        if (e == null) return;
+        e.device = uri == null ? "" : uri;
+        save(c, list);
+    }
+
+    /** Puts an image the person picked into the library, and returns its entry. */
+    static E addImage(Context c, java.io.InputStream in, String mime, String label) throws Exception {
+        File d = new File(dir(c), "images");
+        if (!d.exists()) d.mkdirs();
+        String ext = Device.ext(mime);
+        String name = "img-" + System.currentTimeMillis() + ext;
+        File out = new File(d, name);
+        java.io.OutputStream os = new java.io.FileOutputStream(out);
+        try {
+            byte[] b = new byte[32768];
+            int r;
+            while ((r = in.read(b)) > 0) os.write(b, 0, r);
+            os.flush();
+        } finally {
+            try { os.close(); } catch (Throwable t) { }
+        }
+        E e = new E();
+        e.setKey = "images";
+        e.reciter = Lang.t("qdl_images");
+        e.label = label == null || label.length() == 0 ? name : label;
+        e.kind = "image";
+        e.mime = mime == null || mime.length() == 0 ? "image/jpeg" : mime;
+        e.path = out.getAbsolutePath();
+        e.size = out.length();
+        e.state = "done";
+        e.n = (int) (System.currentTimeMillis() % 100000);
+        put(c, e);
+        return e;
     }
 
     static synchronized E find(List<E> list, String setKey, int n) {
