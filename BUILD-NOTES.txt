@@ -524,3 +524,28 @@ Same package com.waaez, same keystore, same signature. Per-prayer pre-prayer rem
   change is needed. aapt2 already links wav uncompressed (-0 wav in build.sh).
 - Not verified on a real device: that each prayer's reminder actually plays its own clip, and that the
   per-clip fallback channel sound is right on API 26+.
+
+== 1.6 silent window (added to the same release before publishing) ==
+New files Silent.java and SilentReceiver.java; ACCESS_NOTIFICATION_POLICY in the manifest and the
+receiver registered.
+- Silent.begin(c, idx) runs from AlarmReceiver on the prayer-time alarm (type 0), so it happens whatever
+  the adhan style is. Sunrise (idx 1) is excluded: no adhan, no silent window.
+- The ringer mode is read first and stored (sil_orig); then setRingerMode(SILENT). Only the ringer mode
+  is touched, so STREAM_ALARM keeps sounding and the adhan (STREAM_MEDIA) is never cut off. On the end
+  alarm the stored mode is set back, so a phone that was already silent stays silent and vibrate returns
+  to vibrate.
+- Needs Do Not Disturb access (NotificationManager.isNotificationPolicyAccessGranted). The switch in
+  Settings and in each prayer's page shows the explanation dialog and opens
+  Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS; if the user refuses, the switch stays off and the
+  feature simply does not run. The switch is per install, not per prayer; the duration is 15 or 30
+  minutes (sil_15 / sil_30), default 15.
+- End of window: its own exact alarm (SilentReceiver, request code 18000, sil_end). Survives the app being
+  closed or the process killed. finish() re-arms itself if it fires early.
+- Reboot / app update / watchdog: Scheduler.scheduleEverything calls Silent.onBoot, which re-applies the
+  window if it is still running and re-arms the end alarm, and otherwise clears the state. A phone left
+  silent by a dropped end alarm is restored only if it is still silent and the window ended less than six
+  hours ago, so a normal boot never overrides the user's own choice.
+- Turning the switch off while a window runs restores the ringer mode immediately.
+- Not verified on a real device: that a vendor ROM's "silent" does not touch the alarm stream, the exact
+  wording of the DND access screen, and whether the fallback notification-channel adhan (used only when
+  the player cannot start) stays audible while the phone is silent.

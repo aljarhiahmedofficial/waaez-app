@@ -15,6 +15,8 @@ public class AlarmReceiver extends BroadcastReceiver {
             int type = in.getIntExtra("type", 0), idx = in.getIntExtra("idx", 0);
             if (idx < 0 || idx > 5) idx = 0;
             String pname = Lang.t(PrayerCalc.KEYS[idx]);
+            // prayer time itself: the silent window for the iqama starts here, whatever the adhan style is
+            if (type == 0) { try { Silent.begin(c, idx); } catch (Throwable e) { } }
             if (type == 1 && idx == 1) {
                 // sunrise has no pre-prayer reminder any more: ignore a leftover alarm
             } else if (type == 1) {

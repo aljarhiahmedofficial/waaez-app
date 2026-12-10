@@ -10,6 +10,8 @@ import android.widget.TextView;
 
 public class SettingsActivity extends BaseActivity {
     private TextView locV, methV, hijV;
+    private Switch silSw;
+    private boolean pendingSilent;
 
     private TextView section(String t) {
         TextView s = U.tv(this, t, 15, U.GOLD, U.plexMed(this));
@@ -75,6 +77,36 @@ public class SettingsActivity extends BaseActivity {
         flipNote.setPadding(U.dp(this, 8), 0, U.dp(this, 8), U.dp(this, 4));
         col.addView(flipNote);
 
+        silSw = new Switch(this);
+        silSw.setChecked(Silent.on(this) && Silent.allowed(this));
+        silSw.setOnCheckedChangeListener((v, want) -> {
+            if (want && !Silent.allowed(this)) {
+                pendingSilent = true;
+                v.setChecked(false);
+                Silent.requestAccess(this);
+                return;
+            }
+            Silent.setOn(this, want);
+        });
+        col.addView(U.row(this, Lang.t("set_silent"), silSw));
+
+        final TextView silV = U.tv(this, Silent.minLabel(Silent.minutes(this)), 15, U.MINT, U.plex(this));
+        LinearLayout rSil = U.row(this, Lang.t("sil_min_title"), silV);
+        rSil.setOnClickListener(v -> {
+            String[] n = {Lang.t("sil_15"), Lang.t("sil_30")};
+            final int[] vals = {15, 30};
+            dlg().setTitle(Lang.t("sil_min_title")).setItems(n, (d, w) -> {
+                Silent.setMinutes(this, vals[w]);
+                silV.setText(Silent.minLabel(Silent.minutes(this)));
+            }).show();
+        });
+        col.addView(rSil);
+
+        TextView silNote = U.tv(this, Lang.t("set_silent_note"), 12, U.GRAY, U.plex(this));
+        silNote.setLineSpacing(0, 1.2f);
+        silNote.setPadding(U.dp(this, 8), 0, U.dp(this, 8), U.dp(this, 4));
+        col.addView(silNote);
+
         col.addView(section(Lang.t("tile_adhkar")));
         LinearLayout rAdh = U.row(this, Lang.t("adhkar_settings"), null);
         rAdh.setOnClickListener(v -> startActivity(new Intent(this, AdhkarSettingsActivity.class)));
@@ -135,5 +167,13 @@ public class SettingsActivity extends BaseActivity {
         hijV.setText((a > 0 ? "+" : "") + Lang.num(a));
     }
 
-    @Override protected void onResume() { super.onResume(); refresh(); }
+    @Override protected void onResume() {
+        super.onResume();
+        refresh();
+        // the switch follows the access: asked for it, granted it, it turns on; refused it, it stays off
+        if (silSw != null) {
+            if (pendingSilent && Silent.allowed(this)) { pendingSilent = false; silSw.setChecked(true); }
+            else if (!Silent.allowed(this) && silSw.isChecked()) silSw.setChecked(false);
+        }
+    }
 }

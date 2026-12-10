@@ -208,6 +208,7 @@ final class Scheduler {
         try { scheduleWatchdog(c); } catch (Throwable e) { }
         try { scheduleUpdateCheck(c); } catch (Throwable e) { }
         try { scheduleFasting(c); } catch (Throwable e) { }
+        try { Silent.onBoot(c); } catch (Throwable e) { }
         Store.putL(c, "sched_at", System.currentTimeMillis());
     }
 

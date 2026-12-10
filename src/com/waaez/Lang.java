@@ -245,6 +245,16 @@ final class Lang {
         p("fs_now", "حان الآن وقت الصلاة", "It is time for prayer");
         p("fs_stop", "إيقاف الأذان", "Stop the adhan");
         p("set_flip", "اقلب التليفون على وشه لإسكات الأذان", "Flip the phone face down to silence the adhan");
+        p("set_silent", "صامت وقت الأذان", "Silent at prayer time");
+        p("set_silent_note", "التليفون يبقى صامت أول ما يدخل وقت الصلاة، وبعد المدة اللي تختارها يرجع زي ما كان بالظبط. المنبهات مش بتتأثر، والشروق مالوش أذان فمالوش صامت.",
+            "The phone goes silent when a prayer begins and returns exactly as it was after the time you choose. Alarms are not affected, and sunrise has no adhan so it never silences.");
+        p("sil_min_title", "مدة الصمت", "Silent for");
+        p("sil_15", "ربع ساعة", "15 minutes");
+        p("sil_30", "نص ساعة", "30 minutes");
+        p("sil_perm_title", "إذن الوصول لعدم الإزعاج", "Do Not Disturb access");
+        p("sil_perm_msg", "عشان التطبيق يسكّت التليفون وقت الصلاة، لازم تسمح له بالوصول لإعدادات عدم الإزعاج. من غير الإذن ده التطبيق مش هيقدر يغيّر صوت التليفون، والصامت مش هيشتغل.",
+            "To silence the phone at prayer time, the app needs Do Not Disturb access. Without it the app cannot change the phone's sound, so silent mode will not work.");
+        p("sil_perm_open", "افتح الإعدادات", "Open settings");
         p("set_flip_note", "إذا قلبت الهاتف على وجهه وهو يؤذّن يسكت فورًا، وإعادته لا تُعيد تشغيله.",
             "Turning the phone face down while the adhan plays silences it at once; turning it back does not start it again.");
         p("tile_qdl", "تحميل القرآن", "Quran audio");
