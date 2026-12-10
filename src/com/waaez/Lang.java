@@ -407,6 +407,22 @@ final class Lang {
             "No internet connection, or the update service could not be reached.");
         p("upd_busy", "خدمة التحديثات مشغولة الآن. حاول بعد قليل.",
             "The update service is busy right now. Try again in a little while.");
+        p("upd_dl_now", "تنزيل", "Download");
+        p("upd_dl_note", "التطبيق هينزّل التحديث بنفسه ويوريك التقدم هنا، ومن غير ما يفتح أي موقع. أول ما يخلص هتلاقي إشعار «التنزيل اكتمل» في شريط الإشعارات، اضغط عليه ووافق على التثبيت. مفيش تثبيت من غير موافقتك.",
+            "The app downloads the update itself and shows the progress here, without opening any website. When it finishes, tap the \"download complete\" notification and confirm the install. Nothing installs without your approval.");
+        p("upd_dl_notif_title", "تنزيل تحديث واعظ", "Downloading the واعظ update");
+        p("upd_dl_notif_desc", "التطبيق بينزّل التحديث", "Downloading the update");
+        p("upd_dl_progress", "جاري التنزيل", "Downloading");
+        p("upd_dl_wait", "جاري التحضير…", "Preparing…");
+        p("upd_dl_stop", "إلغاء", "Cancel");
+        p("upd_dl_done_title", "تم تنزيل التحديث", "Update downloaded");
+        p("upd_dl_done_body", "التحديث نزل خلاص. هتلاقي إشعار «التنزيل اكتمل» في شريط الإشعارات، اضغط عليه ووافق على التثبيت. ولو مش لاقيه، افتح مدير الملفات ← التنزيلات واضغط على الملف.",
+            "The update has been downloaded. Tap the \"download complete\" notification and confirm the install. If you cannot find it, open your file manager, then Downloads, and tap the file.");
+        p("upd_dl_failed", "التنزيل ما كملش. جرّب تاني، ولو فضل مش شغال نزّل التحديث من صفحة التحميل.",
+            "The download did not finish. Try again, and if it keeps failing download the update from the release page.");
+        p("upd_dl_nospace", "المساحة على الموبايل مش كفاية للتنزيل. فضّي شوية مساحة وجرّب تاني.",
+            "There is not enough free space for the download. Free some space and try again.");
+        p("upd_dl_page", "فتح صفحة التحميل", "Open the download page");
         p("set_update", "التحديث والتذكيرات", "Update & reminders");
         p("set_version", "الإصدار", "Version");
         // v13: media notification with pause / stop for long playback

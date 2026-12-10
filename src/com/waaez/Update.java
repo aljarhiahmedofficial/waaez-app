@@ -14,10 +14,11 @@ import org.json.JSONObject;
 /**
  * Update check: reads the public GitHub releases of this app's own repository.
  *
- * From 1.5 the app only points at the release page and lets the browser do the download and the
- * install. It no longer downloads an APK itself and no longer asks for the "install unknown apps"
- * permission, because an app that fetches and launches installers is exactly the pattern security
- * scanners warn about.
+ * The download itself happens inside the app (ApkDownload): DownloadManager fetches the APK into the
+ * phone's Downloads folder, the progress shows in the app, and DownloadManager's own notification hands
+ * the finished file to the system installer. The app still never launches an installer itself and never
+ * asks for the "install unknown apps" permission, because an app that fetches and launches installers is
+ * exactly the pattern security scanners warn about.
  */
 final class Update {
     static final String API = "https://api.github.com/repos/aljarhiahmedofficial/waaez-app/releases/latest";
@@ -178,10 +179,10 @@ final class Update {
         if (notes.length() > 1200) notes = notes.substring(0, 1200) + "…";
         String msg = Lang.t("upd_new") + " " + (inf.name.length() > 0 ? inf.name : inf.tag);
         if (notes.length() > 0) msg = msg + "\n\n" + notes;
-        msg = msg + "\n\n" + Lang.t("upd_page_note");
+        msg = msg + "\n\n" + Lang.t("upd_dl_note");
         dlg(a).setTitle(Lang.t("upd_title")).setMessage(msg)
-            .setPositiveButton(Lang.t("upd_now"), new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int w) { open(a, inf); }
+            .setPositiveButton(Lang.t("upd_dl_now"), new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) { ApkDownload.startFlow(a, inf); }
             })
             .setNegativeButton(Lang.t("upd_later"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface d, int w) { Store.put(a, "upd_skip", inf.version); }
@@ -189,8 +190,8 @@ final class Update {
             .show();
     }
 
-    /** Opens the release page in the browser; the download and the install happen there, not in the app. */
-    private static void open(Activity a, Info inf) {
+    /** The browser fallback, used only when the in-app download cannot be queued at all. */
+    static void openPage(Activity a, Info inf) {
         String page = inf == null || inf.page.length() == 0 ? PAGE : inf.page;
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(page));

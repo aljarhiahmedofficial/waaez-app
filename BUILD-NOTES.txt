@@ -592,3 +592,31 @@ name does not.
   still runs the check. This was the only place the app showed its own version to the user.
 - Ping (the anonymous install counter) is keyed by versionName, so this release and every later one land
   in the same "v1.0" bucket.
+
+v24 = 1.0 (versionCode 24) — in-app update download, Dec 10 2026 3:2x PM
+  New class src/com/waaez/ApkDownload.java. The update dialog's button is now "تنزيل" instead of
+  "فتح صفحة التحميل": DownloadManager fetches releases/download/v<code>/waaez.apk into the phone's
+  Downloads folder as waaez-update.apk, the app shows the progress in a dialog it polls, and when the
+  download finishes DownloadManager's own "download complete" notification is the way into the system
+  installer. Nothing installs silently and the app never starts the installer itself.
+
+  NO new permission: REQUEST_INSTALL_PACKAGES stays out on purpose. Android 8+ needs it only for an
+  app to launch the package installer itself; the permission is what 1.5 removed to lower the Play
+  Protect warning, and the user chose (Dec 10, 3:07 PM, via main) to keep it out. aapt2 dump
+  permissions of this APK is byte-identical to v23.
+
+  Destination fallback: public Downloads first (no storage permission needed on API 29+; on API <=28
+  the enqueue throws without WRITE_EXTERNAL_STORAGE, which is declared maxSdkVersion 28 but never
+  requested at runtime), then the app's own external Downloads folder. Either way the DownloadManager
+  notification still opens the installer.
+
+  The download id is kept in prefs (upd_dl_id) after it finishes so the next attempt calls
+  DownloadManager.remove(old) and can reuse the same file name; without that the second update would
+  fail with FILE_ALREADY_EXISTS on API 29+, where the app cannot delete a file it does not own.
+
+  Only these changed since v23: AndroidManifest.xml (versionCode 24), build.sh (VC default 24),
+  Lang.java (11 new upd_dl_* strings), Update.java (button, note text, openPage made package-private),
+  ApkDownload.java (new). APK entry list is identical to v23 (67 entries) and the signing cert is the
+  same one, so an upgrade over 1.6/1.7 keeps every setting: no prefs key was removed or renamed
+  since v21, and MY_PACKAGE_REPLACED already rebuilds every alarm and re-arms a running silent window
+  (BootReceiver -> Scheduler.scheduleEverything -> Silent.onBoot).
