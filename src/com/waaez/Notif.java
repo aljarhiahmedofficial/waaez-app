@@ -231,10 +231,11 @@ final class Notif {
             Intent in = new Intent(c, MainActivity.class).putExtra("upd_open", 1)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pi = PendingIntent.getActivity(c, 60, in, f);
-            String label = name == null || name.length() == 0 ? ("v" + version) : name;
+            String label = name == null ? "" : name;
             Notification n = builder(c, CH_UPD)
                 .setContentTitle(Lang.t("upd_notif_title"))
-                .setContentText(Lang.t("upd_notif_body") + " " + label)
+                .setContentText(label.length() == 0 ? Lang.t("upd_notif_body")
+                    : Lang.t("upd_notif_body") + " " + label)
                 .setContentIntent(pi)
                 .build();
             show(c, 500, n);

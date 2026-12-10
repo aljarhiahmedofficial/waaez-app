@@ -396,7 +396,7 @@ final class Lang {
             "Reminders may not fire with the app closed — tap to fix");
         p("upd_title", "تحديث التطبيق", "App update");
         p("upd_check", "التحقق من التحديثات", "Check for updates");
-        p("upd_none", "أنت على أحدث إصدار", "You are on the latest version");
+        p("upd_none", "أنت على آخر إصدار", "You are on the latest version");
         p("upd_new", "يتوفر إصدار جديد:", "A new version is available:");
         p("upd_now", "فتح صفحة التحميل", "Open the download page");
         p("upd_page_note", "هيفتح التطبيق صفحة التحميل في المتصفح. نزّل الملف من هناك وبعدها اضغط عليه لتثبيت النسخة الجديدة فوق القديمة.",

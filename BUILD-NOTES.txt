@@ -576,3 +576,19 @@ Silent.java rewritten; only the silent feature, its two settings rows and its st
   change during the window wins and that the app retries if the system delays the return.
 - Still not verifiable here (no device or emulator): the real restore on his ROM, the force-stop path, and
   the exact wording of the OEM screens. The in-app one-minute test is how he checks it.
+
+== 1.7 naming (same versionCode 23 build) ==
+versionName is now "1.0" for the user-facing name; versionCode keeps incrementing (23 here) and is what the
+update check uses. Update.fetch() reads tag_name and parseVersion() takes the first digit run of the tag
+("v23" -> 23); onFetched and checkInBackground compare that number with ownVersion(), which is the
+installed versionCode. versionName is never part of the comparison, so a fixed display name cannot stop
+or fake an update. The release tag must therefore keep the number (v23, v24 ...) even though the visible
+name does not.
+- Update.onFetched: the "already up to date" dialog no longer appends the versionCode; the string is now
+  «أنت على آخر إصدار» with nothing after it.
+- Notif.updateReady: the daily update notification no longer falls back to "v<version>" when a release has
+  no name; it just drops the label.
+- SettingsActivity: the «التحقق من التحديثات» row no longer shows a version on its right; the row itself
+  still runs the check. This was the only place the app showed its own version to the user.
+- Ping (the anonymous install counter) is keyed by versionName, so this release and every later one land
+  in the same "v1.0" bucket.

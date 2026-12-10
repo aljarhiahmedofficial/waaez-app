@@ -157,8 +157,7 @@ public class SettingsActivity extends BaseActivity {
         }
 
         col.addView(section(Lang.t("set_update")));
-        TextView ver = U.tv(this, Lang.t("set_version") + " " + Update.ownName(this), 13, U.GRAY, U.plex(this));
-        LinearLayout r6 = U.row(this, Lang.t("upd_check"), ver);
+        LinearLayout r6 = U.row(this, Lang.t("upd_check"), null);
         r6.setOnClickListener(v -> Update.check(this, true));
         col.addView(r6);
         LinearLayout r7 = U.row(this, Lang.t("rel_title"), null);

@@ -166,7 +166,7 @@ final class Update {
         }
         int own = ownVersion(a);
         if (inf.version <= own) {
-            if (manual) say(a, Lang.t("upd_none") + " (" + Lang.num(own) + ")");
+            if (manual) say(a, Lang.t("upd_none"));
             return;
         }
         if (!manual && Store.i(a, "upd_skip", 0) == inf.version) return;
