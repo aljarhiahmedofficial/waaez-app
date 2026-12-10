@@ -2,32 +2,33 @@ package com.waaez;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.ProgressDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
-import android.provider.Settings;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.security.MessageDigest;
-
-/** In-app update: checks the public GitHub releases of this app's own repository. */
+/**
+ * Update check: reads the public GitHub releases of this app's own repository.
+ *
+ * From 1.5 the app only points at the release page and lets the browser do the download and the
+ * install. It no longer downloads an APK itself and no longer asks for the "install unknown apps"
+ * permission, because an app that fetches and launches installers is exactly the pattern security
+ * scanners warn about.
+ */
 final class Update {
     static final String API = "https://api.github.com/repos/aljarhiahmedofficial/waaez-app/releases/latest";
+    /** Permanent download page; also the fallback when the API does not name one. */
+    static final String PAGE = "https://github.com/aljarhiahmedofficial/waaez-app/releases/latest";
     /** The launch check runs every time the app opens; this only stops a second check a few seconds later. */
     private static final long LAUNCH_GAP_MS = 60 * 1000L;
 
     static final class Info {
         int version;
-        String tag = "", name = "", notes = "", asset = "", url = "", digest = "";
-        long size;
+        String tag = "", name = "", notes = "", page = "";
     }
 
     /** GitHub is rate limiting (403/429). */
@@ -77,26 +78,12 @@ final class Update {
             inf.tag = o.optString("tag_name", "");
             inf.name = o.optString("name", inf.tag);
             inf.notes = o.optString("body", "");
+            inf.page = o.optString("html_url", "");
             inf.version = parseVersion(inf.tag);
-            JSONArray as = o.optJSONArray("assets");
-            if (as != null) {
-                for (int i = 0; i < as.length(); i++) {
-                    JSONObject a = as.getJSONObject(i);
-                    String n = a.optString("name", "");
-                    if (n.toLowerCase(java.util.Locale.US).endsWith(".apk")) {
-                        inf.asset = n;
-                        inf.url = a.optString("browser_download_url", "");
-                        inf.size = a.optLong("size", 0);
-                        String dg = a.optString("digest", "");
-                        if (dg.startsWith("sha256:")) inf.digest = dg.substring(7);
-                        break;
-                    }
-                }
-            }
         } catch (Throwable e) {
             throw new Offline();
         }
-        if (inf.version <= 0 || inf.url.length() == 0) throw new Offline();
+        if (inf.version <= 0) throw new Offline();
         return inf;
     }
 
@@ -191,9 +178,10 @@ final class Update {
         if (notes.length() > 1200) notes = notes.substring(0, 1200) + "…";
         String msg = Lang.t("upd_new") + " " + (inf.name.length() > 0 ? inf.name : inf.tag);
         if (notes.length() > 0) msg = msg + "\n\n" + notes;
+        msg = msg + "\n\n" + Lang.t("upd_page_note");
         dlg(a).setTitle(Lang.t("upd_title")).setMessage(msg)
             .setPositiveButton(Lang.t("upd_now"), new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int w) { start(a, inf); }
+                @Override public void onClick(DialogInterface d, int w) { open(a, inf); }
             })
             .setNegativeButton(Lang.t("upd_later"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface d, int w) { Store.put(a, "upd_skip", inf.version); }
@@ -201,124 +189,15 @@ final class Update {
             .show();
     }
 
-    /** Android 8+ needs the "install unknown apps" allowance before the installer will run. */
-    private static void start(final Activity a, final Info inf) {
-        if (Build.VERSION.SDK_INT >= 26) {
-            boolean ok = true;
-            try { ok = a.getPackageManager().canRequestPackageInstalls(); } catch (Throwable e) { ok = true; }
-            if (!ok) {
-                dlg(a).setTitle(Lang.t("upd_unknown_title")).setMessage(Lang.t("upd_unknown_msg"))
-                    .setPositiveButton(Lang.t("upd_open_settings"), new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) {
-                            try {
-                                a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                    Uri.parse("package:" + a.getPackageName())));
-                            } catch (Throwable e) {
-                                try { a.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                    Uri.parse("package:" + a.getPackageName()))); } catch (Throwable e2) { }
-                            }
-                        }
-                    })
-                    .setNegativeButton(Lang.t("cancel"), null).show();
-                return;
-            }
-        }
-        download(a, inf);
-    }
-
-    private static void download(final Activity a, final Info inf) {
-        final ProgressDialog pd = new ProgressDialog(a);
-        pd.setTitle(Lang.t("upd_title"));
-        pd.setMessage(Lang.t("upd_downloading"));
-        pd.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        pd.setMax(100);
-        pd.setCancelable(false);
-        try { pd.show(); } catch (Throwable e) { }
-
-        final File out = new File(ApkProvider.dir(a), safeName(inf.asset));
-        try { if (out.exists()) out.delete(); } catch (Throwable e) { }
-        // an earlier failed attempt can leave its own file behind; keep only the one being downloaded
+    /** Opens the release page in the browser; the download and the install happen there, not in the app. */
+    private static void open(Activity a, Info inf) {
+        String page = inf == null || inf.page.length() == 0 ? PAGE : inf.page;
         try {
-            File[] olds = ApkProvider.dir(a).listFiles();
-            if (olds != null) for (File old : olds) if (!old.equals(out)) old.delete();
-        } catch (Throwable e) { }
-
-        new Thread(new Runnable() {
-            @Override public void run() {
-                String err = null;
-                try {
-                    Net.download(inf.url, out, new Net.Progress() {
-                        @Override public void onProgress(final int pct) {
-                            a.runOnUiThread(new Runnable() {
-                                @Override public void run() { try { pd.setProgress(pct); } catch (Throwable e) { } }
-                            });
-                        }
-                    });
-                    if (inf.size > 0 && out.length() != inf.size) err = "size";
-                    if (err == null && inf.digest.length() > 0 && !inf.digest.equalsIgnoreCase(sha256(out))) err = "hash";
-                } catch (Throwable e) {
-                    err = "net";
-                }
-                final String fe = err;
-                a.runOnUiThread(new Runnable() {
-                    @Override public void run() {
-                        try { pd.dismiss(); } catch (Throwable e) { }
-                        if (a.isFinishing()) return;
-                        if (fe == null) {
-                            install(a, out);
-                        } else {
-                            try { if (out.exists()) out.delete(); } catch (Throwable e) { }
-                            dlg(a).setTitle(Lang.t("upd_title"))
-                                .setMessage("hash".equals(fe) || "size".equals(fe) ? Lang.t("upd_bad_file") : Lang.t("upd_failed"))
-                                .setPositiveButton(Lang.t("upd_retry"), new DialogInterface.OnClickListener() {
-                                    @Override public void onClick(DialogInterface d, int w) { download(a, inf); }
-                                })
-                                .setNegativeButton(Lang.t("cancel"), null).show();
-                        }
-                    }
-                });
-            }
-        }).start();
-    }
-
-    /**
-     * The asset name comes from the network, so it is treated as a name and nothing else: no directory
-     * part, no separators, and always an .apk inside the app's own updates directory.
-     */
-    static String safeName(String name) {
-        String n = name == null ? "" : name;
-        int cut = Math.max(n.lastIndexOf('/'), n.lastIndexOf('\\'));
-        if (cut >= 0) n = n.substring(cut + 1);
-        n = n.replaceAll("[^A-Za-z0-9._-]", "_");
-        if (n.startsWith(".")) n = "_" + n;
-        if (!n.toLowerCase(java.util.Locale.US).endsWith(".apk")) return "waaez-update.apk";
-        return n;
-    }
-
-    private static void install(Activity a, File f) {
-        try {
-            Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(ApkProvider.uriFor(f), ApkProvider.MIME);
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(page));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             a.startActivity(i);
         } catch (Throwable e) {
-            say(a, Lang.t("upd_install_failed"));
-        }
-    }
-
-    static String sha256(File f) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            FileInputStream in = new FileInputStream(f);
-            byte[] b = new byte[16384];
-            int n;
-            while ((n = in.read(b)) > 0) md.update(b, 0, n);
-            in.close();
-            StringBuilder sb = new StringBuilder();
-            for (byte x : md.digest()) sb.append(String.format("%02x", x));
-            return sb.toString();
-        } catch (Throwable e) {
-            return "";
+            say(a, Lang.t("upd_open_failed"));
         }
     }
 }

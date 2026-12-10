@@ -374,23 +374,15 @@ final class Lang {
         p("upd_check", "التحقق من التحديثات", "Check for updates");
         p("upd_none", "أنت على أحدث إصدار", "You are on the latest version");
         p("upd_new", "يتوفر إصدار جديد:", "A new version is available:");
-        p("upd_now", "تحديث الآن", "Update now");
+        p("upd_now", "فتح صفحة التحميل", "Open the download page");
+        p("upd_page_note", "هيفتح التطبيق صفحة التحميل في المتصفح. نزّل الملف من هناك وبعدها اضغط عليه لتثبيت النسخة الجديدة فوق القديمة.",
+            "The app opens the download page in the browser. Download the file there, then tap it to install the new version over the old one.");
+        p("upd_open_failed", "تعذر فتح المتصفح.", "Could not open the browser.");
         p("upd_later", "لاحقًا", "Later");
-        p("upd_downloading", "جارٍ تنزيل التحديث…", "Downloading the update…");
-        p("upd_failed", "تعذر تنزيل التحديث. تحقق من الاتصال وحاول مرة أخرى.",
-            "The update could not be downloaded. Check the connection and try again.");
-        p("upd_retry", "حاول مرة أخرى", "Try again");
         p("upd_no_net", "لا يوجد اتصال بالإنترنت، أو تعذر الوصول إلى خدمة التحديث.",
             "No internet connection, or the update service could not be reached.");
         p("upd_busy", "خدمة التحديثات مشغولة الآن. حاول بعد قليل.",
             "The update service is busy right now. Try again in a little while.");
-        p("upd_bad_file", "ملف التحديث تلف أثناء التنزيل، أعد المحاولة.",
-            "The update file was damaged in the download. Please try again.");
-        p("upd_unknown_title", "السماح بالتثبيت", "Allow the install");
-        p("upd_unknown_msg", "لكي يثبّت التطبيق التحديث، اسمح له بـ«تثبيت تطبيقات غير معروفة» من الإعدادات، ثم اضغط «تحديث الآن» مرة أخرى.",
-            "To install the update, allow \"install unknown apps\" for this app in the settings, then tap Update now again.");
-        p("upd_open_settings", "فتح الإعدادات", "Open settings");
-        p("upd_install_failed", "تعذر فتح مثبّت النظام.", "Could not open the system installer.");
         p("set_update", "التحديث والتذكيرات", "Update & reminders");
         p("set_version", "الإصدار", "Version");
         // v13: media notification with pause / stop for long playback

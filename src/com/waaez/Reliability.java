@@ -80,13 +80,13 @@ final class Reliability {
         appDetails(a);
     }
 
+    /**
+     * Opens the system's battery list so the user can exempt the app himself. The app no longer asks
+     * for REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, so it cannot show its own "allow" prompt; the list is
+     * the same screen without the permission.
+     */
     static void askBattery(Activity a) {
         if (Build.VERSION.SDK_INT >= 23) {
-            try {
-                a.startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                    Uri.parse("package:" + a.getPackageName())));
-                return;
-            } catch (Throwable e) { }
             try {
                 a.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
                 return;

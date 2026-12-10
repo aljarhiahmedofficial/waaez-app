@@ -3,8 +3,8 @@
 # Override from the environment: VC (versionCode), VN (versionName), OUT (apk file name), KS (keystore).
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-VC="${VC:-19}"
-VN="${VN:-1.4}"
+VC="${VC:-20}"
+VN="${VN:-1.5}"
 OUT="${OUT:-waed-phase$VC.apk}"
 KS="${KS:-$HOME/adhan/keys/adhan-release.jks}"
 KSPASS="${KSPASS:-$HOME/adhan/keys/keystore-password.txt}"

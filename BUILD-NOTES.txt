@@ -475,3 +475,26 @@ Install warning work (v16, same versionCode 16 / versionName 1.1):
   - مفيش أذونات جديدة: INTERNET موجود من قبل.
 - إصلاح: مفاتيح Lang الناقصة "play" و"delete" كانت بتطبع الكلمة الإنجليزية في مكتبة التحميلات وشاشة القارئ.
 - تحسين: زرار البحث في الكيبورد (IME_ACTION_SEARCH) في شاشة بحث قسم القرآن.
+
+== 1.5 (versionCode 20) ==
+Same package com.waaez, same keystore, same signature. Nothing in the app's features changed; this
+release only removes the two things that made an Android scanner treat the app as risky.
+- In-app update no longer downloads or installs anything. Update.java keeps the GitHub release check
+  (autoCheck on launch, the daily UpdateReceiver, the Settings row) and the dialog, but the positive
+  button is now «فتح صفحة التحميل» and opens the release page (html_url from the API, fallback
+  Update.PAGE = /releases/latest) in the browser. Removed: start(), download(), install(), safeName(),
+  sha256(), the ProgressDialog, the updates/ folder use, and ApkProvider.java with its provider entry
+  and the <queries> VIEW-apk block. New Lang keys: upd_page_note, upd_open_failed; upd_now reworded;
+  dead upd_* keys removed (upd_downloading, upd_failed, upd_retry, upd_bad_file, upd_unknown_title,
+  upd_unknown_msg, upd_open_settings, upd_install_failed).
+- Permissions removed: REQUEST_INSTALL_PACKAGES and REQUEST_IGNORE_BATTERY_OPTIMIZATIONS.
+  Reliability.askBattery no longer fires ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (needs that
+  permission); it opens ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, then the app's details page.
+  batteryOk() still reads PowerManager.isIgnoringBatteryOptimizations, which needs no permission, so
+  the status row keeps working.
+- Why: many users installing the APK outside Play got a Play Protect warning that the app is harmful.
+  The app was already 100% Java with no third-party SDK (84 .java files, one 380 KB classes.dex, no
+  .so, no Kotlin), so the language was never the cause. An app that downloads an APK and launches the
+  system installer is the pattern scanners score as risky; that path is gone now.
+- Still not verified on a real device: the browser hop from the update dialog, and the battery list
+  row on OEM ROMs.
