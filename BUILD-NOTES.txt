@@ -498,3 +498,29 @@ release only removes the two things that made an Android scanner treat the app a
   system installer is the pattern scanners score as risky; that path is gone now.
 - Still not verified on a real device: the browser hop from the update dialog, and the battery list
   row on OEM ROMs.
+
+== 1.6 (versionCode 21) ==
+Same package com.waaez, same keystore, same signature. Per-prayer pre-prayer reminder clips.
+- Store: PRE_SOUNDS = {pre_fajr, null (sunrise), pre_dhuhr, pre_asr, pre_maghrib, pre_isha};
+  PRE_SOUND_OLD = pre_reminder (the single clip 1.5 and earlier used). preSound(c, idx) reads
+  "<p>_pre_sound" (Store.k(idx, ...)) and defaults to that prayer's own clip; setPreSound writes or
+  clears it (clearing restores the default). Sunrise (idx 1) has no reminder and falls back to the old
+  clip if asked.
+- AdhanService: kind 3 resolves preClip = Store.preSound(this, idx), then falls back to PRE_SOUND_OLD
+  when Notif.rawId returns 0, and plays that clip instead of the fixed Notif.PRE_RAW.
+- AlarmReceiver: same resolution on the fallback path where the player cannot start and the
+  notification channel has to carry the sound.
+- Notif: CH_VER v16 -> v21 so every sound-bearing channel is rebuilt with the new clips; preChannel now
+  takes the clip name and builds one channel per clip ("pre_fb_<clip>_<CH_VER>"), because a channel
+  keeps the sound it was created with. Falls back to PRE_RAW if the named raw is missing.
+- PrayerSettingsActivity: new row «صوت التذكير» (Lang pset_pre_sound) plus note pset_pre_sound_note
+  under the reminder-time row, inside the existing !sunrise block. The chooser lists the old clip and
+  the five clips with a ✓ on the current one; picking one saves it and previews it through MediaPlayer
+  on the media stream; preview is released in onPause.
+- Lang: pset_pre_sound, pset_pre_sound_note, pre_s_fajr/dhuhr/asr/maghrib/isha, pre_s_old.
+- res/raw: pre_fajr, pre_dhuhr, pre_asr, pre_maghrib, pre_isha. Until the five delivered clips are
+  dropped in at these exact names, each is a byte copy of pre_reminder.wav, so the build is complete
+  and every slot resolves. Replace the files, rebuild, and the release carries the real clips; no code
+  change is needed. aapt2 already links wav uncompressed (-0 wav in build.sh).
+- Not verified on a real device: that each prayer's reminder actually plays its own clip, and that the
+  per-clip fallback channel sound is right on API 26+.

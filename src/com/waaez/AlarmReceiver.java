@@ -25,7 +25,9 @@ public class AlarmReceiver extends BroadcastReceiver {
                 Notif.show(c, 100 + idx, n);
                 if (idx != 1 && !startPlayer(c, 3, idx)) {
                     try {
-                        String ch = Notif.preChannel(c);
+                        String clip = Store.preSound(c, idx);
+                        if (Notif.rawId(c, clip) == 0) clip = Store.PRE_SOUND_OLD;
+                        String ch = Notif.preChannel(c, clip);
                         Notif.show(c, 100 + idx, Notif.builder(c, ch).setContentTitle(pname)
                             .setContentText(body).build());
                     } catch (Throwable e2) { }

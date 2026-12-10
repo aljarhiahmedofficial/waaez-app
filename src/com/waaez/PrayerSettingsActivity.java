@@ -2,7 +2,10 @@ package com.waaez;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.res.AssetFileDescriptor;
 import android.content.res.ColorStateList;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.LinearLayout;
@@ -18,7 +21,8 @@ public class PrayerSettingsActivity extends BaseActivity {
     private int preMin;
     private String muz;
     private String style;
-    private TextView muzValue, preVal, styleValue;
+    private TextView muzValue, preVal, styleValue, preSoundValue;
+    private MediaPlayer preview;
 
     private Switch sw(boolean checked) {
         Switch s = new Switch(this);
@@ -95,6 +99,16 @@ public class PrayerSettingsActivity extends BaseActivity {
             }).show();
         });
         col.addView(pr);
+
+        preSoundValue = U.tv(this, preSoundLabel(Store.preSound(this, idx)), 15, U.MINT, U.plex(this));
+        LinearLayout sr = U.row(this, Lang.t("pset_pre_sound"), preSoundValue);
+        sr.setOnClickListener(v -> choosePreSound());
+        col.addView(sr);
+
+        TextView soundNote = U.tv(this, Lang.t("pset_pre_sound_note"), 12, U.GRAY, U.plex(this));
+        soundNote.setLineSpacing(0, 1.2f);
+        soundNote.setPadding(U.dp(this, 6), 0, U.dp(this, 6), U.dp(this, 6));
+        col.addView(soundNote, U.lp(U.MATCH, U.WRAP));
         }
 
         if (!sunrise) {
@@ -164,6 +178,63 @@ public class PrayerSettingsActivity extends BaseActivity {
             String id = data.getStringExtra("id");
             if (id != null) { muz = id; if (muzValue != null) muzValue.setText(Muezzins.name(this, muz)); }
         }
+    }
+
+    /** The five bundled clips plus the old single one; tapping a row picks it and plays it. */
+    private void choosePreSound() {
+        final String cur = Store.preSound(this, idx);
+        final java.util.ArrayList<String> names = new java.util.ArrayList<>();
+        names.add(Store.PRE_SOUND_OLD);
+        for (String n : Store.PRE_SOUNDS) if (n != null) names.add(n);
+        String[] items = new String[names.size()];
+        for (int i = 0; i < items.length; i++) {
+            items[i] = (names.get(i).equals(cur) ? "\u2713  " : "") + preSoundLabel(names.get(i));
+        }
+        dlg().setTitle(Lang.t("pset_pre_sound")).setItems(items, (d, w) -> {
+            String pick = names.get(w);
+            Store.setPreSound(this, idx, pick);
+            if (preSoundValue != null) preSoundValue.setText(preSoundLabel(pick));
+            playPreview(pick);
+        }).show();
+    }
+
+    private String preSoundLabel(String name) {
+        if ("pre_fajr".equals(name)) return Lang.t("pre_s_fajr");
+        if ("pre_dhuhr".equals(name)) return Lang.t("pre_s_dhuhr");
+        if ("pre_asr".equals(name)) return Lang.t("pre_s_asr");
+        if ("pre_maghrib".equals(name)) return Lang.t("pre_s_maghrib");
+        if ("pre_isha".equals(name)) return Lang.t("pre_s_isha");
+        return Lang.t("pre_s_old");
+    }
+
+    private void playPreview(String name) {
+        stopPreview();
+        int raw = Notif.rawId(this, name);
+        if (raw == 0) raw = Notif.rawId(this, Store.PRE_SOUND_OLD);
+        if (raw == 0) return;
+        try {
+            AssetFileDescriptor afd = getResources().openRawResourceFd(raw);
+            if (afd == null) return;
+            preview = new MediaPlayer();
+            preview.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build());
+            preview.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            afd.close();
+            preview.setOnCompletionListener(m -> stopPreview());
+            preview.prepare();
+            preview.start();
+        } catch (Throwable e) {
+            stopPreview();
+        }
+    }
+
+    private void stopPreview() {
+        try { if (preview != null) preview.release(); } catch (Throwable e) { }
+        preview = null;
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        stopPreview();
     }
 
     private void askApply() {

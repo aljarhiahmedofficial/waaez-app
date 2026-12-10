@@ -21,7 +21,7 @@ final class Notif {
      * up playing a different file after an update, and its sound cannot be changed afterwards. Every
      * sound-bearing channel id carries this version so a new build gets a fresh channel.
      */
-    static final String CH_VER = "v16";
+    static final String CH_VER = "v21";
     /**
      * The reminders that make a sound. Their ids carry CH_VER for the same reason, and one more: v16 moved
      * every reminder sound onto the media stream, which is the stream the hardware volume keys adjust, so
@@ -137,15 +137,20 @@ final class Notif {
         return id;
     }
 
-    /** Channel that plays the pre-prayer reminder clip itself (used when the player cannot start). */
-    static String preChannel(Context c) {
-        String id = "pre_fb_s_" + CH_VER;
+    /**
+     * Channel that plays the pre-prayer reminder clip itself (used when the player cannot start).
+     * One channel per clip, because a channel keeps the sound it was created with.
+     */
+    static String preChannel(Context c, String clip) {
+        String name = clip == null || clip.length() == 0 ? PRE_RAW : clip;
+        String id = "pre_fb_" + name + "_" + CH_VER;
         if (Build.VERSION.SDK_INT >= 26) {
             try {
                 NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
                 NotificationChannel ch = new NotificationChannel(id, Lang.t("ch_rem"), NotificationManager.IMPORTANCE_HIGH);
                 AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
-                int raw = rawId(c, PRE_RAW);
+                int raw = rawId(c, name);
+                if (raw == 0) raw = rawId(c, PRE_RAW);
                 if (raw != 0) ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + raw), aa);
                 else ch.setSound(null, null);
                 nm.createNotificationChannel(ch);

@@ -62,6 +62,10 @@ public class AdhanService extends Service {
         if (idx < 0 || idx > 5) idx = 0;
         vol = Math.max(0f, Math.min(1f, Store.vol(this, idx) / 100f));
 
+        // the pre-prayer reminder plays this prayer's own clip; the old single clip is the fallback
+        String preClip = kind == 3 ? Store.preSound(this, idx) : null;
+        if (kind == 3 && Notif.rawId(this, preClip) == 0) preClip = Store.PRE_SOUND_OLD;
+
         String pname = Lang.t(PrayerCalc.KEYS[idx]);
         Intent stop = new Intent(this, AdhanService.class).setAction("com.waaez.STOP");
         int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
@@ -87,7 +91,7 @@ public class AdhanService extends Service {
         } catch (Throwable e) {
             // cannot run as foreground: post a normal notification that carries the sound, then stop
             try {
-                String ch = kind == 3 ? Notif.preChannel(this)
+                String ch = kind == 3 ? Notif.preChannel(this, preClip)
                     : (kind == 4 ? Notif.sunChannel(this)
                     : (kind == 2 ? Notif.iqamaChannel(this) : Notif.fallbackChannel(this, Store.muez(this, idx))));
                 Notif.show(this, 300 + idx, Notif.builder(this, ch).setContentTitle(pname)
@@ -104,7 +108,7 @@ public class AdhanService extends Service {
         h.postDelayed(this::stopAll, 7 * 60000L);
         requestFocus();
         if (kind == 2) play("iqama_sound");
-        else if (kind == 3) play(Notif.PRE_RAW);
+        else if (kind == 3) play(preClip == null ? Store.PRE_SOUND_OLD : preClip);
         else if (kind == 4) play(Notif.SUN_RAW);
         else if (kind == 5) play(Notif.SHORT_RAW);
         else playMuezzin(Store.muez(this, idx));

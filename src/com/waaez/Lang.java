@@ -233,6 +233,15 @@ final class Lang {
         p("sal_text2", "صلى الله عليه وسلم", "Peace and blessings be upon him");
         p("sal_note", "يعمل التذكير بالصوت المرفق، ويحتاج أن يسمح الهاتف للتطبيق بالإشعارات والمنبهات.", "The reminder uses the bundled sound and needs notification and alarm permission on your phone.");
         p("pset_pre_when", "وقت التذكير قبل الصلاة", "Reminder time before prayer");
+        p("pset_pre_sound", "صوت التذكير", "Reminder sound");
+        p("pset_pre_sound_note", "اضغط على الصوت تسمعه وتختاره. كل صلاة ليها صوتها، والشروق مالوش تذكير.",
+            "Tap a sound to hear it and choose it. Each prayer has its own; sunrise has no reminder.");
+        p("pre_s_fajr", "صوت الفجر", "Fajr sound");
+        p("pre_s_dhuhr", "صوت الظهر", "Dhuhr sound");
+        p("pre_s_asr", "صوت العصر", "Asr sound");
+        p("pre_s_maghrib", "صوت المغرب", "Maghrib sound");
+        p("pre_s_isha", "صوت العشاء", "Isha sound");
+        p("pre_s_old", "الصوت السابق (واحد لكل الصلوات)", "The earlier sound (one for all prayers)");
         p("fs_now", "حان الآن وقت الصلاة", "It is time for prayer");
         p("fs_stop", "إيقاف الأذان", "Stop the adhan");
         p("set_flip", "اقلب التليفون على وشه لإسكات الأذان", "Flip the phone face down to silence the adhan");

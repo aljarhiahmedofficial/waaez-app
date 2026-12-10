@@ -68,6 +68,25 @@ final class Store {
         return 10;
     }
 
+    /**
+     * Per-prayer pre-prayer reminder clip. Index 1 is sunrise, which has no reminder, so it is null.
+     * Every name is a raw resource bundled with the app, so the reminder works offline.
+     */
+    static final String[] PRE_SOUNDS = {"pre_fajr", null, "pre_dhuhr", "pre_asr", "pre_maghrib", "pre_isha"};
+    /** The single clip every prayer used before, kept as a choice and as the fallback when one is missing. */
+    static final String PRE_SOUND_OLD = "pre_reminder";
+
+    static String preSound(Context c, int idx) {
+        String def = idx >= 0 && idx < PRE_SOUNDS.length && PRE_SOUNDS[idx] != null ? PRE_SOUNDS[idx] : PRE_SOUND_OLD;
+        String v = s(c, k(idx, "pre_sound"), def);
+        return v == null || v.length() == 0 ? def : v;
+    }
+
+    static void setPreSound(Context c, int idx, String name) {
+        if (name == null || name.length() == 0) sp(c).edit().remove(k(idx, "pre_sound")).apply();
+        else put(c, k(idx, "pre_sound"), name);
+    }
+
     static String preLabel(Context c, int m) {
         if (Lang.ar()) {
             switch (m) {
