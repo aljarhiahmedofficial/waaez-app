@@ -14,19 +14,20 @@ import android.provider.Settings;
 /**
  * Silent for the iqama window that follows a prayer time.
  *
- * The phone's own ringer mode is saved first and put back exactly as it was when the window ends, so a
- * phone that was already silent stays silent and one on vibrate goes back to vibrate. Only the ringer
- * mode is touched: the alarm stream is separate, so alarms still sound, and the adhan plays on the media
- * stream, so silencing never cuts it off.
- *
- * The end of the window is its own exact alarm, so the phone comes back with the app closed or after the
- * process was killed. A reboot resets the ringer mode, so the boot path re-applies the window when it is
- * still running and clears the state when it is over.
+ * The rule this class is built around: never take the phone-wide ringer away unless the way back is
+ * already armed. The end alarm is set before the ringer is touched, and if that alarm cannot be set the
+ * phone is left alone. The saved state stays until a restore actually succeeded, so a failed restore is
+ * retried instead of being forgotten. If the user changes the ringer mode during the window, that choice
+ * wins and the app only drops its own state.
  */
 final class Silent {
-    private static final String K_ON = "sil_on", K_MIN = "sil_min", K_ORIG = "sil_orig", K_END = "sil_end";
-    /** A window that ended while the phone was off is still worth undoing inside this span. */
-    private static final long RECOVER_MS = 6 * 3600 * 1000L;
+    private static final String K_ON = "sil_on", K_MIN = "sil_min", K_ORIG = "sil_orig",
+        K_END = "sil_end", K_SET = "sil_set", K_TRIES = "sil_tries";
+    /** The backup alarm fires this long after the window ends. */
+    private static final long BACKUP_MS = 5 * 60000L;
+    /** A window whose end was never reached is still worth undoing inside this span. */
+    private static final long RECOVER_MS = 24 * 3600 * 1000L;
+    private static final int RC_MAIN = 18000, RC_BACKUP = 18001;
 
     static boolean on(Context c) { return Store.b(c, K_ON, false); }
 
@@ -49,6 +50,9 @@ final class Silent {
             return nm != null && nm.isNotificationPolicyAccessGranted();
         } catch (Throwable e) { return false; }
     }
+
+    /** True when both the access and a reliable end alarm are available, so silencing is safe. */
+    static boolean canSilence(Context c) { return allowed(c) && Scheduler.canExact(c); }
 
     /** True while a silent window is running. */
     static boolean active(Context c) { return Store.l(c, K_END, 0) > System.currentTimeMillis(); }
@@ -74,22 +78,42 @@ final class Silent {
      */
     static boolean begin(Context c, int idx) {
         if (idx < 0 || idx > 5 || idx == 1) return false;
-        if (!on(c) || !allowed(c)) return false;
+        if (!on(c)) return false;
+        return startWindow(c, minutes(c));
+    }
+
+    /** The one-minute test from the settings: same path as a prayer, so it proves the real behaviour. */
+    static boolean test(Context c) { return startWindow(c, 1); }
+
+    private static boolean startWindow(Context c, int mins) {
+        if (!canSilence(c)) return false;
         AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         if (am == null) return false;
-        // a second prayer inside a running window keeps the first window's original state
-        if (!active(c)) {
-            int orig = AudioManager.RINGER_MODE_NORMAL;
-            try { orig = am.getRingerMode(); } catch (Throwable e) { }
-            Store.put(c, K_ORIG, orig);
+        boolean running = active(c);
+        int orig = AudioManager.RINGER_MODE_NORMAL;
+        if (!running) {
+            // reading the current mode has no side effect, so it is safe to do before arming
+            try { orig = am.getRingerMode(); } catch (Throwable e) { return false; }
         }
+        long end = System.currentTimeMillis() + mins * 60000L;
+        if (running) end = Math.max(end, Store.l(c, K_END, 0));
+        // arm first: no end alarm, no silencing
+        if (!armEnd(c, end)) return false;
+        if (!running) {
+            Store.put(c, K_ORIG, orig);
+            Store.put(c, K_SET, AudioManager.RINGER_MODE_SILENT);
+            Store.put(c, K_TRIES, 0);
+        }
+        Store.putL(c, K_END, end);
+        int set = Store.i(c, K_SET, AudioManager.RINGER_MODE_SILENT);
         try {
-            if (am.getRingerMode() != AudioManager.RINGER_MODE_SILENT) am.setRingerMode(AudioManager.RINGER_MODE_SILENT);
+            if (am.getRingerMode() != set) am.setRingerMode(set);
         } catch (Throwable e) {
-            Store.putL(c, K_END, 0);
+            // the ringer never changed, so drop the alarm and the state with it
+            disarm(c);
+            clearState(c);
             return false;
         }
-        scheduleEnd(c, System.currentTimeMillis() + minutes(c) * 60000L);
         return true;
     }
 
@@ -97,77 +121,117 @@ final class Silent {
     static void finish(Context c) {
         long end = Store.l(c, K_END, 0);
         if (end == 0) return;
-        if (end > System.currentTimeMillis() + 2000L) { scheduleEnd(c, end); return; }
+        if (end > System.currentTimeMillis() + 2000L) { armEnd(c, end); return; }
         restoreNow(c);
     }
 
-    /** Puts the ringer mode back to what it was before the window, whatever that was. */
+    /**
+     * Puts the ringer mode back to what it was before the window, but only when the phone is still in the
+     * mode this class set. If the user changed it themselves, that choice stands and only our state goes.
+     * The state is kept until a restore actually succeeded, so a failure is retried rather than lost.
+     */
     static void restoreNow(Context c) {
         long end = Store.l(c, K_END, 0);
-        cancelEnd(c);
-        Store.putL(c, K_END, 0);
         if (end == 0) return;
         AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-        if (am == null) return;
+        if (am == null) { retryLater(c); return; }
+        int set = Store.i(c, K_SET, AudioManager.RINGER_MODE_SILENT);
         int orig = Store.i(c, K_ORIG, AudioManager.RINGER_MODE_NORMAL);
-        try { if (am.getRingerMode() != orig) am.setRingerMode(orig); } catch (Throwable e) { }
+        int cur;
+        try { cur = am.getRingerMode(); } catch (Throwable e) { retryLater(c); return; }
+        if (cur != set) {
+            // the user picked a mode of their own during the window: leave it alone
+            disarm(c);
+            clearState(c);
+            return;
+        }
+        boolean ok;
+        try {
+            if (cur != orig) am.setRingerMode(orig);
+            ok = am.getRingerMode() == orig;
+        } catch (Throwable e) { ok = false; }
+        if (ok) {
+            disarm(c);
+            clearState(c);
+        } else {
+            retryLater(c);
+        }
     }
 
     /**
-     * After a reboot, an app update or the six-hour watchdog: a window that is still running is applied
-     * again, and a window that is over is cleared. A phone left silent by a window whose end alarm was
-     * dropped is put back, but only while the phone is actually silent, so the user's own choice is never
-     * overridden after a normal boot.
+     * After a reboot, an app update, the watchdog or a launch: a window that is still running is applied
+     * again, and a window that is over is restored. When the end alarm can no longer be armed, the phone
+     * is put back now instead of being left silent without a way out.
      */
     static void onBoot(Context c) {
         long end = Store.l(c, K_END, 0);
         if (end == 0) return;
         long now = System.currentTimeMillis();
-        AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-        if (end > now && on(c) && allowed(c)) {
-            try {
-                if (am != null && am.getRingerMode() != AudioManager.RINGER_MODE_SILENT)
-                    am.setRingerMode(AudioManager.RINGER_MODE_SILENT);
-            } catch (Throwable e) { }
-            scheduleEnd(c, end);
+        if (end > now) {
+            if (on(c) && canSilence(c) && armEnd(c, end)) {
+                AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+                int set = Store.i(c, K_SET, AudioManager.RINGER_MODE_SILENT);
+                try {
+                    if (am != null && am.getRingerMode() != set) am.setRingerMode(set);
+                } catch (Throwable e) { }
+            } else {
+                restoreNow(c);
+            }
             return;
         }
-        cancelEnd(c);
-        Store.putL(c, K_END, 0);
-        if (end <= now && now - end < RECOVER_MS && am != null) {
-            int orig = Store.i(c, K_ORIG, AudioManager.RINGER_MODE_NORMAL);
-            try {
-                if (orig != AudioManager.RINGER_MODE_SILENT && am.getRingerMode() == AudioManager.RINGER_MODE_SILENT)
-                    am.setRingerMode(orig);
-            } catch (Throwable e) { }
-        }
+        if (now - end < RECOVER_MS) restoreNow(c);
+        else { disarm(c); clearState(c); }
     }
 
-    private static PendingIntent pi(Context c) {
+    private static void retryLater(Context c) {
+        int tries = Store.i(c, K_TRIES, 0) + 1;
+        Store.put(c, K_TRIES, tries);
+        long wait = Math.min(60000L * tries, 10 * 60000L);
+        armEnd(c, System.currentTimeMillis() + wait);
+    }
+
+    private static void clearState(Context c) {
+        Store.putL(c, K_END, 0);
+        Store.put(c, K_TRIES, 0);
+        try {
+            Store.sp(c).edit().remove(K_ORIG).remove(K_SET).apply();
+        } catch (Throwable e) { }
+    }
+
+    private static PendingIntent pi(Context c, int rc) {
         Intent in = new Intent(c, SilentReceiver.class).setAction("com.waaez.SILENT_END");
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        return PendingIntent.getBroadcast(c, 18000, in, fl);
+        return PendingIntent.getBroadcast(c, rc, in, fl);
     }
 
-    private static void scheduleEnd(Context c, long at) {
+    /**
+     * Arms the end of the window: an exact alarm, which must succeed, plus an inexact backup that survives
+     * losing the exact-alarm permission mid-window. Returns false when the exact alarm cannot be set, and
+     * then the caller must not silence the phone at all.
+     */
+    private static boolean armEnd(Context c, long end) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return;
-        PendingIntent p = pi(c);
-        try { am.cancel(p); } catch (Throwable e) { }
-        Store.putL(c, K_END, at);
+        if (am == null) return false;
+        PendingIntent main = pi(c, RC_MAIN), backup = pi(c, RC_BACKUP);
+        try { am.cancel(main); } catch (Throwable e) { }
+        try { am.cancel(backup); } catch (Throwable e) { }
+        boolean exact;
         try {
-            if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-            else am.setExact(AlarmManager.RTC_WAKEUP, at, p);
-        } catch (SecurityException e) {
-            try { am.set(AlarmManager.RTC_WAKEUP, at, p); } catch (Throwable e2) { }
+            if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, main);
+            else am.setExact(AlarmManager.RTC_WAKEUP, end, main);
+            exact = true;
         } catch (Throwable e) {
-            try { am.set(AlarmManager.RTC_WAKEUP, at, p); } catch (Throwable e2) { }
+            exact = false;
         }
+        // even without the exact alarm, a late restore is better than none at all
+        try { am.set(AlarmManager.RTC_WAKEUP, end + BACKUP_MS, backup); } catch (Throwable e) { }
+        return exact;
     }
 
-    private static void cancelEnd(Context c) {
+    private static void disarm(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
-        try { am.cancel(pi(c)); } catch (Throwable e) { }
+        try { am.cancel(pi(c, RC_MAIN)); } catch (Throwable e) { }
+        try { am.cancel(pi(c, RC_BACKUP)); } catch (Throwable e) { }
     }
 }

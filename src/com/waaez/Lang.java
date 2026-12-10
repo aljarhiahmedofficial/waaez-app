@@ -246,8 +246,13 @@ final class Lang {
         p("fs_stop", "إيقاف الأذان", "Stop the adhan");
         p("set_flip", "اقلب التليفون على وشه لإسكات الأذان", "Flip the phone face down to silence the adhan");
         p("set_silent", "صامت وقت الأذان", "Silent at prayer time");
-        p("set_silent_note", "التليفون يبقى صامت أول ما يدخل وقت الصلاة، وبعد المدة اللي تختارها يرجع زي ما كان بالظبط. المنبهات مش بتتأثر، والشروق مالوش أذان فمالوش صامت.",
-            "The phone goes silent when a prayer begins and returns exactly as it was after the time you choose. Alarms are not affected, and sunrise has no adhan so it never silences.");
+        p("set_silent_note", "التليفون يبقى صامت أول ما يدخل وقت الصلاة، وبعد المدة اللي تختارها بيرجع زي ما كان. لو غيّرت الصوت بنفسك في نص المدة التطبيق بيسيب اختيارك، ولو النظام أجّل الرجوع بيعيد المحاولة لوحده. والشروق مالوش أذان فمالوش صامت.",
+            "The phone goes silent when a prayer begins and returns to how it was after the time you choose. If you change the sound yourself during that time your choice stays, and if the system delays the return the app keeps retrying. Sunrise has no adhan, so it never silences.");
+        p("sil_test", "جرّب الصامت دقيقة", "Test silent for one minute");
+        p("sil_test_msg", "التليفون هيفضل صامت دقيقة واحدة وبعدها يرجع لوحده. جرّب تقفل الشاشة أو تقفل التطبيق، وبعد الدقيقة شوف الصوت رجع ولا لأ.",
+            "The phone will be silent for one minute and then return on its own. Try locking the screen or closing the app, then check after a minute that the sound is back.");
+        p("sil_test_no", "الصامت مش هيشتغل غير لما يكون الهاتف سامح للتطبيق إنه يظبط منبه في ميعاد محدد. راجع إذن المنبهات والتذكيرات لـ«واعظ» في إعدادات الهاتف.",
+            "Silent mode needs the phone to let the app set an alarm at an exact time. Check the alarms and reminders permission for the app in the phone settings.");
         p("sil_min_title", "مدة الصمت", "Silent for");
         p("sil_15", "ربع ساعة", "15 minutes");
         p("sil_30", "نص ساعة", "30 minutes");

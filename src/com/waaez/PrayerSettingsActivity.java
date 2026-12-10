@@ -142,6 +142,15 @@ public class PrayerSettingsActivity extends BaseActivity {
         silNote.setLineSpacing(0, 1.2f);
         silNote.setPadding(U.dp(this, 6), 0, U.dp(this, 6), U.dp(this, 6));
         col.addView(silNote, U.lp(U.MATCH, U.WRAP));
+
+        LinearLayout rSilTest = U.row(this, Lang.t("sil_test"), null);
+        rSilTest.setOnClickListener(v -> {
+            if (!Silent.allowed(this)) { pendingSilent = true; Silent.requestAccess(this); return; }
+            boolean started = Silent.test(this);
+            dlg().setTitle(Lang.t("sil_test")).setMessage(Lang.t(started ? "sil_test_msg" : "sil_test_no"))
+                .setPositiveButton(Lang.t("continue"), null).show();
+        });
+        col.addView(rSilTest);
         }
 
         if (!sunrise) {

@@ -107,6 +107,15 @@ public class SettingsActivity extends BaseActivity {
         silNote.setPadding(U.dp(this, 8), 0, U.dp(this, 8), U.dp(this, 4));
         col.addView(silNote);
 
+        LinearLayout rSilTest = U.row(this, Lang.t("sil_test"), null);
+        rSilTest.setOnClickListener(v -> {
+            if (!Silent.allowed(this)) { pendingSilent = true; Silent.requestAccess(this); return; }
+            boolean started = Silent.test(this);
+            dlg().setTitle(Lang.t("sil_test")).setMessage(Lang.t(started ? "sil_test_msg" : "sil_test_no"))
+                .setPositiveButton(Lang.t("continue"), null).show();
+        });
+        col.addView(rSilTest);
+
         col.addView(section(Lang.t("tile_adhkar")));
         LinearLayout rAdh = U.row(this, Lang.t("adhkar_settings"), null);
         rAdh.setOnClickListener(v -> startActivity(new Intent(this, AdhkarSettingsActivity.class)));

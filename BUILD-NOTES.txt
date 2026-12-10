@@ -549,3 +549,30 @@ receiver registered.
 - Not verified on a real device: that a vendor ROM's "silent" does not touch the alarm stream, the exact
   wording of the DND access screen, and whether the fallback notification-channel adhan (used only when
   the player cannot start) stays audible while the phone is silent.
+
+== 1.7 (versionCode 22) safety fix for the silent window ==
+Silent.java rewritten; only the silent feature, its two settings rows and its strings changed.
+- Defect: the ringer was changed first and the end alarm was armed afterwards, silently falling back to
+  an inexact alarm. Fix: startWindow() checks Silent.canSilence (Do Not Disturb access AND
+  Scheduler.canExact) and arms the end alarm before touching the ringer. armEnd() no longer falls back:
+  if setExactAndAllowWhileIdle throws it returns false and the caller leaves the phone alone. The inexact
+  alarm is kept only as a second, later safety net (end + 5 min) that survives losing the exact-alarm
+  permission mid-window. If setRingerMode itself throws, the alarm and the state are dropped together.
+- Defect: restoreNow() cleared its end marker before trying, so a failed restore had nothing left to
+  retry with. Fix: the state (sil_orig, sil_set, sil_end) is cleared only after the ringer was read back
+  as the original mode. On failure retryLater() keeps the state and re-arms, 1 min, 2 min ... capped at
+  10 min, with no hard give-up; the 6-hour watchdog and every app launch (MainActivity ->
+  Scheduler.scheduleEverything -> Silent.onBoot) also try again.
+- Defect: the old mode was restored unconditionally. Fix: sil_set stores the mode this class applied
+  (silent). restoreNow() reads the current mode first: if it is not the mode the app set, the user changed
+  it themselves, so the app only drops its state and leaves their choice untouched.
+- onBoot(): a window still running is re-applied and re-armed; if the end alarm can no longer be armed the
+  phone is restored immediately instead of being left silent without a way out. A window whose end was
+  missed is restored inside a 24-hour span, otherwise the state is only cleared.
+- New: "جرّب الصامت دقيقة" (Lang sil_test) row in Settings and in each prayer's page. It runs the same
+  path as a prayer with a one-minute window, so the user can lock the screen or close the app and watch
+  the restore. If the access or the exact alarm is missing it shows sil_test_no instead of starting.
+- Settings note reworded (set_silent_note): no longer promises an exact restore, says the user's own
+  change during the window wins and that the app retries if the system delays the return.
+- Still not verifiable here (no device or emulator): the real restore on his ROM, the force-stop path, and
+  the exact wording of the OEM screens. The in-app one-minute test is how he checks it.
